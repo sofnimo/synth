@@ -48,14 +48,25 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 input[type=range]::-moz-range-track{height:1.5px;background:var(--ink)}
 input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--ink)}
 .hint{font-size:14px;color:var(--faint);font-style:italic;margin:0}
+/* synth chooser: shown with the acid voice */
+#presets{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;font-size:15px}
+#presets[hidden]{display:none}
+#presets span{font-style:italic;opacity:.6;margin-right:-4px}
+#parts{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;font-size:15px}
+#parts span{font-style:italic;opacity:.6;margin-right:-4px}
+.tempo .swing{width:56px}
 #screen.live{opacity:1}
 /* scene buttons carry their colour, the same one their graphs have in the sequence bar */
 .sw{display:inline-block;width:.6em;height:.6em;margin-right:.38em;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px currentColor;vertical-align:.02em}
 /* sequence bar: a white strip above everything, so the four scene colours read against the same ground */
 #songbar{--ink:#18181b;--faint:rgba(24,24,27,.5);position:sticky;top:0;z-index:3;flex:none;background:#fff;color:var(--ink);
-  box-shadow:0 1px 0 rgba(0,0,0,.07),0 8px 20px -14px rgba(0,0,0,.4);user-select:none;-webkit-user-select:none}
-.sb{display:flex;align-items:center;gap:8px 18px;max-width:1180px;margin:0 auto;padding:6px 22px 4px 16px}
-#song{position:relative;flex:1;min-width:0;display:flex;align-items:flex-start;min-height:80px;padding:7px 4px 6px 6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+  user-select:none;-webkit-user-select:none}
+.sb{display:flex;align-items:flex-start;gap:8px 18px;max-width:1180px;margin:0 auto;padding:6px 22px 4px 16px}
+/* the tiles and the long-sound lane under them scroll together, so a long sound stays under its bars */
+#arr{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#arr>.in{width:max-content;min-width:100%}
+#arr.none>.in{width:auto}
+#song{position:relative;display:flex;align-items:flex-start;min-height:80px;padding:7px 4px 6px 6px}
 .it{display:flex;align-items:flex-start;flex:none}
 .it.lifted{position:absolute;visibility:hidden;pointer-events:none}
 .tile{display:flex;flex-direction:column;gap:5px;padding:0;opacity:1;cursor:grab;touch-action:none;text-align:left}
@@ -66,6 +77,13 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .tile.ed canvas{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--ink)}
 .tile span{font-size:13px;font-style:italic;line-height:1;padding-left:1px;opacity:.5}
 .tile.ed span{opacity:1}
+/* double-click a tile to loop it: purple ring, a loop badge on its top-right corner, the other tiles dim */
+.tile{position:relative}
+.tile.looped canvas{box-shadow:0 0 0 2px #fff,0 0 0 4.5px #8b3dff}
+.tile .lp{display:none;position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:#8b3dff;box-shadow:0 0 0 2px #fff;place-items:center}
+.tile.looped .lp{display:grid}
+.tile .lp svg{display:block}
+#song.focus .tile:not(.looped) canvas{opacity:.4}
 .plus{flex:none;display:grid;place-items:center;width:30px;height:50px;padding:0;font-size:22px;line-height:1;opacity:.35}
 .plus:hover{opacity:.9}
 .slot .ph{background:color-mix(in srgb,var(--c) 40%,#fff);outline:1.5px dashed var(--ink);outline-offset:-1.5px}
@@ -75,35 +93,97 @@ p.empty{align-self:center;margin:0 0 0 2px;max-width:34em}
 body.dragging #song .plus{opacity:.65}
 .new canvas{animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.5);opacity:0}}
-#solo{flex:none;white-space:nowrap}
+.side{flex:none;display:flex;flex-direction:column;align-items:flex-start;padding-top:18px}
+#solo,#addl{white-space:nowrap}
+#addl{margin-top:33px}
+/* long sounds: pads, drones, risers... Each is a span lying over one bar or many, drawn as its shape over time.
+   While it plays it fills, left to right, in the colour of the scene being heard. */
+#lane{position:relative;margin:0 0 7px;cursor:pointer}
+#lane[hidden],.lh[hidden],.lg[hidden]{display:none}
+.lh{position:absolute;left:6px;top:0;margin:0;line-height:24px;font-size:13px;font-style:italic;white-space:nowrap;color:var(--faint);pointer-events:none}
+.lg{position:absolute;width:88px;height:24px;border-radius:6px;outline:1.5px dashed var(--faint);outline-offset:-1.5px;background:#fff;
+  display:grid;place-items:center;font-size:18px;line-height:1;color:var(--faint);pointer-events:none}
+.ls{--p:0;--c:#fff;position:absolute;height:24px;padding:0 10px;opacity:1;display:flex;align-items:center;border-radius:6px;overflow:hidden;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 62%,#fff) calc(var(--p)*100%),#f1f1f2 0);box-shadow:inset 0 0 0 1.5px var(--ink);
+  cursor:grab;touch-action:none;font-size:13px;font-style:italic;line-height:1;white-space:nowrap;transition:opacity .2s}
+.ls:hover{opacity:1}
+.ls svg{position:absolute;left:0;top:3px;width:100%;height:19px;overflow:visible;pointer-events:none}
+.ls span{position:relative;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 1px #fff}
+.ls .h{position:absolute;top:0;bottom:0;width:11px;cursor:ew-resize}
+.ls .h[data-e=l]{left:0}
+.ls .h[data-e=r]{right:0}
+.ls .h::after{content:'';position:absolute;top:6px;bottom:6px;left:4.5px;width:2px;border-radius:1px;background:var(--ink);opacity:0;transition:opacity .15s}
+.ls:hover .h::after,.ls:focus-visible .h::after{opacity:.55}
+.ls.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.ls.dim,#lane.off .ls{opacity:.4}
+.ls.out{opacity:.25}
+.ls.new{animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
+.fa{fill:currentColor;opacity:.08}
+.ln{fill:none;stroke:currentColor;stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
+body.lmove,body.lmove *{cursor:grabbing!important}
+body.sizing,body.sizing *{cursor:ew-resize!important}
+/* the chooser that opens from the lane: the long sounds common in techno, each with its shape */
+.pick{position:fixed;z-index:30;left:0;top:0;width:min(340px,calc(100vw - 32px));padding:6px;border-radius:10px;background:#fff;color:var(--ink);
+  box-shadow:0 0 0 1.5px var(--ink),0 16px 32px -12px rgba(0,0,0,.45);display:grid;gap:1px}
+.pick[hidden]{display:none}
+.pick p{margin:3px 8px 5px;font-size:13px;font-style:italic;color:var(--faint)}
+.pick button{display:grid;grid-template-columns:48px 1fr;column-gap:11px;align-items:center;padding:6px 8px;border-radius:7px;text-align:left;opacity:1}
+.pick button:hover,.pick button:focus-visible{background:#f1f1f2}
+.pick button:focus-visible{outline-offset:-2px}
+.pick svg{grid-row:1/3;width:48px;height:22px;overflow:visible;border-radius:4px;background:#f1f1f2;box-shadow:inset 0 0 0 1.2px var(--ink)}
+.pick b{grid-column:2;font-weight:400;font-size:16px;line-height:1.15}
+.pick small{grid-column:2;font-size:13px;font-style:italic;line-height:1.25;color:var(--faint)}
 .ghost{position:fixed;left:0;top:0;z-index:20;width:88px;height:50px;border-radius:6px;overflow:hidden;pointer-events:none;
   box-shadow:0 12px 28px -8px rgba(0,0,0,.5);transition:opacity .15s}
 .ghost canvas{display:block;width:100%;height:100%}
 .ghost.out{opacity:.3}
 body.dragging,body.dragging *{cursor:grabbing!important}
 body.dragging{user-select:none;-webkit-user-select:none}
-@media (prefers-reduced-motion:reduce){.new canvas{animation:none}.tile canvas{transition:none}}
+@media (prefers-reduced-motion:reduce){.new canvas,.ls.new{animation:none}.tile canvas{transition:none}}
 /* keyboard: every letter as a keycap in the same ink. The piano-shaped ones move the song's key while held. */
-.deck{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 44px}
-.deck .hint{flex:1;min-width:220px;max-width:420px}
-.deck .hint+.hint{margin-top:6px}
-.kb{--u:min(50px,calc((100vw - 44px)/10.2));width:calc(var(--u)*10 - 6px);user-select:none;-webkit-user-select:none}
+.deck{--u:min(50px,calc((100vw - 44px)/12.2));display:flex;flex-wrap:wrap;align-items:stretch;gap:14px 44px}
+/* vocoder chat: type a line, the robot sings it on the beat. Bubbles in the same ink as the keys; the one looping is filled. */
+.chat{flex:1;min-width:240px;max-width:560px;min-height:220px;display:flex;flex-direction:column;gap:8px}
+.chat>label{display:flex;justify-content:space-between;font-style:italic;font-size:15px}
+.chat output{font-style:normal;color:var(--faint)}
+.log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:10px;
+  border:1.5px solid var(--ink);border-radius:10px;box-shadow:0 3px 0 var(--ink)}
+.msg{flex:none;max-width:100%;text-align:left;font-size:16px;line-height:1.3;padding:5px 11px 6px;border:1.5px solid var(--ink);border-radius:14px 14px 14px 4px}
+.msg.on{opacity:1;background:var(--ink);color:var(--bg)}
+.msg.wait{opacity:1;border-style:dashed}   /* being spoken by the neural voice: comes in on the next bar line once ready */
+.msg.on .w.now{color:var(--dot);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.say{display:flex;gap:10px;align-items:center}
+.say input{flex:1;min-width:0;font:inherit;font-size:16px;color:inherit;background:none;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;padding:6px 2px;outline:none}
+.say input::placeholder{color:var(--faint);font-style:italic}
+.say .cap{width:calc(var(--u)*1.6)}
+/* .kb takes --u from .deck */
+.kb{width:calc(var(--u)*12 - 6px);user-select:none;-webkit-user-select:none}
 .kb>label{display:flex;justify-content:space-between;font-style:italic;font-size:15px;margin-bottom:6px}
-.kb output{font-style:normal;font-variant-numeric:tabular-nums;opacity:.7}
+.kb output{font-style:normal;font-variant-numeric:tabular-nums;color:var(--faint)}   /* faint text, full-colour note dots */
 .kr{display:flex;gap:6px;margin-bottom:9px}
-.kr.r1{padding-left:calc(var(--u)*.25)}
-.kr.r2{padding-left:calc(var(--u)*.75)}
-.kr.r3{padding-left:calc(var(--u)*2.5);margin-bottom:3px}
+.kr.r0{padding-left:calc(var(--u)*.5)}     /* staggered like a real keyboard: numbers, then Q, A, Z rows */
+.kr.r1{padding-left:calc(var(--u)*.75)}
+.kr.r2{padding-left:calc(var(--u)*1.25)}
+.kr.r3{padding-left:calc(var(--u)*3);margin-bottom:3px}
 .cap{position:relative;flex:none;width:calc(var(--u) - 6px);height:calc(var(--u)*.82);padding:0;opacity:1;
   border:1.5px solid var(--ink);border-radius:7px;box-shadow:0 3px 0 var(--ink);touch-action:none;
   transition:transform .05s,box-shadow .05s,background-color .05s}
 .cap b{position:absolute;left:6px;top:4px;font-weight:400;font-size:calc(var(--u)*.34);line-height:1}
 .cap i{position:absolute;right:5px;bottom:4px;font-size:calc(var(--u)*.27);line-height:1;opacity:.75}
 .cap.off{opacity:.3}
+.cap.off i{visibility:hidden}               /* a note outside the scale: no name, does nothing */
+button.cap.off{cursor:default}
+button.cap.off:hover{opacity:.3;background:none}
+.cap.idle{opacity:.45}
 button.cap:hover{opacity:1;background:color-mix(in srgb,var(--ink) 9%,transparent)}
 .cap.lock,button.cap.lock:hover{transform:translateY(3px);box-shadow:0 0 0 var(--ink);background:color-mix(in srgb,var(--ink) 22%,transparent)}
 .cap.down,button.cap.down:hover{transform:translateY(3px);box-shadow:0 0 0 var(--ink);background:var(--ink);color:var(--bg)}
-.cap.now::before{content:'';position:absolute;right:4px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--dot);box-shadow:0 0 0 1px var(--ink)}
+.cap.pick::before{content:'';position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--nc);box-shadow:0 0 0 1px currentColor;transition:transform .08s}
+.cap.pick.now::before{transform:scale(1.5)}  /* the notes being played get a dot each; the one sounding now is bigger */
+.kb output .nn{white-space:nowrap}
+.kb output .nn.cur{color:var(--ink)}
+.kb output .nn .d{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--nc);box-shadow:0 0 0 1px var(--ink);margin:0 .3em 0 .55em;vertical-align:.02em;transition:transform .08s}
+.kb output .nn.cur .d{transform:scale(1.3)}
 .cap.sp{width:calc(var(--u)*5 - 6px)}
 .cap.sp b{font-style:italic;font-size:15px}
 </style>
@@ -111,15 +191,23 @@ button.cap:hover{opacity:1;background:color-mix(in srgb,var(--ink) 9%,transparen
 <body>
 <div id="songbar">
   <div class="sb">
-    <div id="song" role="group" aria-label="Sequence. Plays left to right, on repeat."></div>
-    <button id="solo" hidden aria-pressed="false" title="Loop only the graph you are editing, instead of the sequence">loop one</button>
+    <div id="arr"><div class="in">
+      <div id="song" role="group" aria-label="Sequence. Plays left to right, on repeat."></div>
+      <div id="lane" role="group" aria-label="Long sounds: pads, drones, risers and more, each lying over one bar or many" hidden><p class="lh" id="lh">long sounds: click under a bar for a pad, a drone, a riser… then drag its ends over more bars</p><span class="lg" id="lg" hidden aria-hidden="true">+</span></div>
+    </div></div>
+    <div class="side">
+      <button id="solo" hidden aria-pressed="false" title="Loop only the graph you are editing, instead of the sequence">loop one</button>
+      <button id="addl" hidden aria-haspopup="menu" title="Add a long sound under the sequence: a pad, drone, riser, fall, impact or air">+ sound</button>
+    </div>
   </div>
+  <div class="pick" id="pick" hidden role="menu" aria-label="Long sounds"></div>
 </div>
 <div class="wrap">
   <header>
     <div id="scenes" role="group" aria-label="Scene"></div>
     <span class="sp"></span>
-    <div class="tempo"><input id="bpm" type="range" min="118" max="150" step="1" aria-label="Tempo"><span id="bpmv"></span></div>
+    <div class="tempo"><input id="swing" class="swing" type="range" min="50" max="72" step="1" aria-label="Swing"><span id="swingv"></span></div>
+    <div class="tempo"><input id="bpm" type="range" min="110" max="160" step="1" aria-label="Tempo"><span id="bpmv"></span></div>
   </header>
 
   <main><canvas id="cv" tabindex="0" aria-label="Pattern graph. Click to add or remove hits. Drag it up into the white bar to add it to the sequence."></canvas></main>
@@ -133,59 +221,120 @@ button.cap:hover{opacity:1;background:color-mix(in srgb,var(--ink) 9%,transparen
     <button id="screen">screen</button>
   </div>
 
+  <div id="presets" hidden role="group" aria-label="Acid synth"></div>
+  <div id="parts" role="group" aria-label="Part"></div>
   <div id="formula" aria-live="off"></div>
   <div id="knobs"></div>
   <div class="deck">
     <div class="kb" id="kb" role="group" aria-label="Key of the song"><label>key<output id="keyv">G phrygian</output></label></div>
-    <div>
-      <p class="hint">Hold a key to move the acid and bass into it: the middle row is the white notes, the row above the sharps. Hold several and each new note takes the next one, in the order you pressed them. Tap space while holding to lock it in; hold G and tap space to come home.</p>
-      <p class="hint">Click the graph to add or remove hits. On acid, click a note again for accent, again for slide. Space on its own plays.</p>
-      <p class="hint">Drag the graph up into the white bar to add it to the sequence. Click a graph there to edit it, drag it sideways to move it, or drag it off the bar to remove it.</p>
+    <div class="chat" id="chat" role="group" aria-label="Vocoder">
+      <label for="say">vocoder<output id="voxv">silent</output></label>
+      <div class="log" id="log" aria-live="polite"></div>
+      <form class="say" id="sayf"><input id="say" maxlength="160" autocomplete="off" spellcheck="false" placeholder="type words for the robot, then enter"><button class="cap" type="submit" aria-label="Send"><b>↵</b><i>enter</i></button></form>
     </div>
   </div>
 </div>
 
 <script>
 /* ---------- data ---------- */
-const TABS=['kick','bass','clap','hat','open','acid'];
-const BAND={acid:[.05,.30],open:[.34,.40],hat:[.43,.49],clap:[.52,.58],kick:[.62,.84],bass:[.89,.97]};
-const SCALE=[0,1,3,5,7,8,10,12];           // phrygian, the dark techno mode
+const TABS=['kick','bass','clap','hat','open','acid','chord'];
+const BAND={acid:[.05,.25],chord:[.28,.32],open:[.35,.40],hat:[.43,.49],clap:[.52,.58],kick:[.62,.84],bass:[.89,.97]};
 const ROOT=49;                              // G1
+// scales on the number keys 1-5. Each scene has its own key and scale; the scale decides which letter keys can be played.
+const SCALES=[
+  {n:'phrygian',ab:'phr',s:[0,1,3,5,7,8,10]},   // the dark techno mode, the default
+  {n:'minor',ab:'min',s:[0,2,3,5,7,8,10]},
+  {n:'dorian',ab:'dor',s:[0,2,3,5,7,9,10]},
+  {n:'harmonic minor',ab:'harm',s:[0,2,3,5,7,8,11]},
+  {n:'pentatonic',ab:'pent',s:[0,3,5,7,10]}
+];
+let mode=SCALES[0],rootK=0;                 // the key in force: the scale and root (semitones from G) of the scene being heard
+const inScale=k=>mode.s.includes(((k-rootK)%12+12)%12);
+const degK=d=>{const s=mode.s;return Math.floor(d/s.length)*12+s[d%s.length]};   // scale degree (0 = root, 7 = octave in a 7-note scale) to semitones
 // key: the letters laid out like a piano, home row white notes, row above the sharps. G is home.
-// Value = semitones from G. Holding a key moves acid and bass there; letting go brings them back.
+// Value = semitones from G. Only notes in the scale can be pressed. The acid and bass play one note, G, until
+// keys are held: one key plays that note, several step through them, one per note.
 const KEYMAP={A:-7,W:-6,S:-5,E:-4,D:-3,F:-2,T:-1,G:0,Y:1,H:2,U:3,J:4,K:5,O:6,L:7,P:8};
 const NOTE=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
-const keyName=k=>NOTE[(k+19)%12];
-let tr=0;                                   // transpose being heard, in semitones (drives the formula and readout)
-let kSched=0,arpI=0,lock=null;              // transpose last scheduled, place in the held-key melody, keys locked with space
+const keyName=k=>NOTE[((k+19)%12+12)%12];
+const LET={};for(const L in KEYMAP)LET[KEYMAP[L]]=L;
+const letterOf=k=>LET[((k+7)%12+12)%12-7];  // the letter for a note in any octave (for the keycap dots)
+const home=()=>LET[rootK];                  // the letter of the scene's root: what plays with nothing held
+let tr=0,trL='G',trB=0;                         // note being heard, semitones from G, and its key (drive the formula and readout)
+let kSched=0,bSched=0,LSched='G',lock=null; // acid and bass notes last scheduled (semitones from G), the key they belong to, keys locked with space
+// ranges and defaults from the research (docs/RESEARCH.md). The kick stays on 49 Hz, G, the song's note.
 const DEF={
-  kick:[['pitch','pitch',35,70,49,'Hz'],['decay','decay',.1,.6,.3,'s'],['drive','drive',1,8,3,''],['rumble','rumble',0,1,.45,''],['level','level',0,1,.9,'']],
-  bass:[['cut','cutoff',80,1200,300,'Hz'],['decay','decay',.05,.4,.16,'s'],['level','level',0,1,.6,'']],
-  clap:[['tone','tone',600,3000,1300,'Hz'],['decay','decay',.05,.5,.18,'s'],['level','level',0,1,.5,'']],
-  hat:[['tone','tone',4000,11000,8000,'Hz'],['decay','decay',.015,.12,.04,'s'],['level','level',0,1,.4,'']],
-  open:[['tone','tone',4000,11000,7000,'Hz'],['decay','decay',.1,.6,.26,'s'],['level','level',0,1,.35,'']],
-  acid:[['cut','cutoff',100,2000,380,'Hz'],['res','resonance',.5,20,11,''],['env','env mod',0,5000,2200,'Hz'],['decay','decay',.05,.6,.2,'s'],['level','level',0,1,.5,'']]
+  kick:[['pitch','pitch',35,70,49,'Hz'],['decay','decay',.1,1.2,.38,'s'],['drive','drive',1,12,2.5,''],['rumble','rumble',0,1,.45,''],['level','level',0,1,.9,'']],
+  bass:[['cut','cutoff',80,1200,300,'Hz'],['decay','decay',.05,.8,.16,'s'],['level','level',0,1,.6,'']],
+  clap:[['tone','tone',600,3000,1100,'Hz'],['decay','decay',.05,.6,.22,'s'],['level','level',0,1,.5,'']],
+  hat:[['tone','tone',5000,13000,8500,'Hz'],['decay','decay',.015,.12,.045,'s'],['level','level',0,1,.4,'']],
+  open:[['tone','tone',5000,13000,8000,'Hz'],['decay','decay',.1,.8,.3,'s'],['level','level',0,1,.35,'']],
+  acid:[['cut','cutoff',100,2000,360,'Hz'],['res','resonance',.5,24,13,''],['env','env mod',0,5000,2400,'Hz'],['decay','decay',.05,.8,.22,'s'],['level','level',0,1,.5,'']],
+  chord:[['cut','cutoff',300,6000,1600,'Hz'],['decay','decay',.05,1.5,.3,'s'],['wet','echo',0,1,.45,''],['level','level',0,1,.6,'']]
 };
+// TR-808 metal: six square waves at these clashing frequencies (Werner, Abel & Smith 2014)
+const METAL=[205.3,304.4,369.6,522.7,540,800];
+// synths for the acid voice: 0 is the TB-303, the rest are other voices. All play one note at a time; chords are their own layer.
+const SYNTHS=['303','fm bell','pluck','stab','supersaw','square'];
 const P={},M={};
 for(const v of TABS){P[v]={};M[v]=false;for(const d of DEF[v])P[v][d[0]]=d[4]}
+P.acid.type=0;
+const chordMode=()=>P.acid.type>0;
 
 const b=s=>[...s].map(c=>c==='x'?1:0);
 const a=s=>s.split(' ').map(t=>t==='-'?null:{d:+t[0],a:t.includes('a'),s:t.includes('s')});
+const none='- - - - - - - - - - - - - - - -';
+/* Scenes: each has its own tempo, swing (50% straight, 66% triplet), key (root, semitones from G: E −3, F −2, F♯ −1,
+   G 0, A 2, D −5, C♯ −6, D♯ −4), scale (an index into SCALES), colours and pattern. Acid lines are scale degrees
+   (0 = root … 7 = octave), a = accent, s = slide; they play when no keys are held. The genre scenes come from the
+   other version of this synth (docs/RESEARCH.md has the genre tables they are built on). */
 const SCENES=[
- {name:'one',bpm:132,bg:'#cfe05e',ink:'#141a05',dot:'#e8334f',pat:{
+ {name:'one',bpm:132,swing:50,root:0,mode:0,bg:'#cfe05e',ink:'#141a05',dot:'#e8334f',pat:{
    kick:b('x...x...x...x...'),bass:b('..xx..xx..xx..xx'),clap:b('................'),
    hat:b('..x...x...x...x.'),open:b('................'),acid:a('- - - - - - - - - - - - - - - -')}},
- {name:'two',bpm:136,bg:'#1c3fa0',ink:'#f4bfe9',dot:'#7be33a',pat:{
+ {name:'two',bpm:132,swing:50,root:0,mode:0,bg:'#1c3fa0',ink:'#f4bfe9',dot:'#7be33a',pat:{
    kick:b('x...x...x...x...'),bass:b('.xxx.xxx.xxx.xxx'),clap:b('....x.......x...'),
    hat:b('xx.xxx.xxx.xxx.x'),open:b('..x...x...x...x.'),acid:a('- - - - - - - - - - - - - - - -')}},
- {name:'three',bpm:138,bg:'#ee6a3a',ink:'#1d0c05',dot:'#fff3c4',pat:{
+ {name:'three',bpm:132,swing:50,root:0,mode:0,bg:'#ee6a3a',ink:'#1d0c05',dot:'#fff3c4',pat:{
    kick:b('x...x...x...x...'),bass:b('..x...x...x...x.'),clap:b('....x.......x...'),
-   hat:b('x.xxx.xxx.xxx.xx'),open:b('..x...x...x...x.'),acid:a('0 - 0a 0 - 3s 4 - 0 0a - 7s 4 - 1a 0')}},
- {name:'four',bpm:140,bg:'#f2b6e6',ink:'#1b2f8a',dot:'#e8334f',pat:{
+   hat:b('x.xxx.xxx.xxx.xx'),open:b('..x...x...x...x.'),acid:a('0 - 0a 0 - 0s 0 - 0 0a - 0s 0 - 0a 0')}},
+ {name:'four',bpm:132,swing:50,root:0,mode:0,bg:'#f2b6e6',ink:'#1b2f8a',dot:'#e8334f',pat:{
    kick:b('x...x...x...x.x.'),bass:b('.xxx.xxx.xxx.x.x'),clap:b('....x..x....x...'),
-   hat:b('xxxxxxxxxxxxxxxx'),open:b('..x...x...x...x.'),acid:a('0 0 - 0a 1s 0 - 0 5a - 0 0 3s 1 0a -')}}
+   hat:b('xxxxxxxxxxxxxxxx'),open:b('..x...x...x...x.'),acid:a('0 0 - 0a 0s 0 - 0 0a - 0 0 0s 0 0a -')}},
+ {name:'150',about:'150 bpm techno: driving kick, rolling bass, acid on top',bpm:150,swing:50,root:-3,mode:0,bg:'#e8334f',ink:'#1a0508',dot:'#f4e9d0',
+  pat:{kick:b('x...x...x...x...'),bass:b('.xxx.xxx.xxx.xxx'),clap:b('....x.......x...'),hat:b('xxxxxxxxxxxxxxxx'),open:b('..x...x...x...x.'),acid:a('0a 0 - 0 3s 1 - 0 0a - 0 7s 4 0 1a -')}},
+ {name:'detroit',about:'soulful machine funk, swung hats, dorian minor',bpm:128,swing:56,root:-2,mode:2,bg:'#1c3fa0',ink:'#f4bfe9',dot:'#7be33a',
+  pat:{kick:b('x...x...x...x...'),bass:b('.xx..xx..xx..xx.'),clap:b('....x.......x...'),hat:b('x.xxx.xxx.xxx.xx'),open:b('..x...x...x...x.'),acid:a(none)}},
+ {name:'berlin',about:'dark warehouse: rumbling kick, off-beat bass, phrygian',bpm:134,swing:50,root:-1,mode:0,bg:'#cfe05e',ink:'#141a05',dot:'#e8334f',
+  pat:{kick:b('x...x...x...x...'),bass:b('..x...x...x...x.'),clap:b('............x...'),hat:b('xx.xxx.xxx.xxx.x'),open:b('................'),acid:a(none)}},
+ {name:'minimal',about:'less is more: sparse bass, lots of swing',bpm:125,swing:60,root:2,mode:1,bg:'#f3efe4',ink:'#22201c',dot:'#e8334f',
+  pat:{kick:b('x...x...x...x...'),bass:b('...x..x....x.x..'),clap:b('....x.......x...'),hat:b('..x...x...x...x.'),open:b('................'),acid:a('- - - - - - - 4 - - - - - - 0a -')}},
+ {name:'dub',about:'deep sub, endless echo',bpm:120,swing:54,root:-5,mode:1,bg:'#0f3d3e',ink:'#bde8d8',dot:'#f2c14e',
+  pat:{kick:b('x...x...x...x...'),bass:b('x.........x.....'),clap:b('................'),hat:b('xxxxxxxxxxxxxxxx'),open:b('..x...x...x...x.'),acid:a('- - - 0 - - - - - 0 - - - - 0 -')}},
+ {name:'acid',about:'a 303 line over a hard 909: turn cutoff and resonance while it plays',bpm:138,swing:52,root:0,mode:0,bg:'#ee6a3a',ink:'#1d0c05',dot:'#fff3c4',
+  pat:{kick:b('x...x...x...x...'),bass:b('................'),clap:b('....x.......x...'),hat:b('x.xxx.xxx.xxx.xx'),open:b('..x...x...x...x.'),acid:a('0 - 0a 0 - 3s 4 - 0 0a - 7s 4 - 1a 0')}},
+ {name:'hard',about:'fast and pounding, rolling bass',bpm:150,swing:50,root:-3,mode:0,bg:'#f2b6e6',ink:'#1b2f8a',dot:'#e8334f',
+  pat:{kick:b('x...x...x...x...'),bass:b('.xxx.xxx.xxx.xxx'),clap:b('....x.......x...'),hat:b('xxxxxxxxxxxxxxxx'),open:b('..x...x...x...x.'),acid:a(none)}},
+ {name:'industrial',about:'machines and metal: broken kick',bpm:136,swing:50,root:-6,mode:0,bg:'#9aa0a6',ink:'#111214',dot:'#ff3b1f',
+  pat:{kick:b('x...x...x..xx...'),bass:b('..x...x...x...x.'),clap:b('....x.......x...'),hat:b('x.x.x.x.x.x.x.x.'),open:b('................'),acid:a(none)}},
+ {name:'hypnotic',about:'one short phrase looping until it moves you',bpm:130,swing:52,root:-4,mode:0,bg:'#3b1f5e',ink:'#ffd36e',dot:'#5ef2c2',
+  pat:{kick:b('x...x...x...x...'),bass:b('..x...x...x...x.'),clap:b('................'),hat:b('x.xxx.xxx.xxx.xx'),open:b('..x...x...x...x.'),acid:a('0a - 3 0 - 4 - 0a - 3 0 - 4 - 0a -')}},
+ {name:'electro',about:'broken 808 beat, not four on the floor',bpm:128,swing:50,root:-3,mode:1,bg:'#101820',ink:'#7df9ff',dot:'#ff2e88',
+  pat:{kick:b('x.....x...x.....'),bass:b('...x......x..x..'),clap:b('....x.......x...'),hat:b('xxx.xxxxxx.xxxx.'),open:b('...............x'),acid:a('- - 0 - - - 7s 4 - - 0a - - - 3 -')}},
+ {name:'ambient',about:'deep and slow: half-time kick, long sub',bpm:116,swing:54,root:-4,mode:2,bg:'#dfe7f2',ink:'#2a3550',dot:'#e8334f',
+  pat:{kick:b('x.......x.......'),bass:b('x.......x.......'),clap:b('................'),hat:b('..x...x...x...x.'),open:b('................'),acid:a('- - - - 4 - - - - - - 7 - - - -')}}
 ];
-let scene=SCENES[0],pat=scene.pat,bpm=scene.bpm,sel='kick';
+// Only one to four are scenes. The genres are a library of parts: any voice of any scene can take its pattern from
+// one of them (or from a scene as first written) with the part buttons under the voice buttons.
+// chord parts: the steps the chord layer hits, per scene and genre (a table, so the scenes above stay readable)
+const CHORDS={one:'......x.......x.',two:'..x...x...x...x.',three:'..x..x....x..x..',four:'...x..x....x..x.',detroit:'..x..x....x..x..',
+  dub:'..x...x...x...x.',minimal:'..........x.....',hypnotic:'...x.......x....',ambient:'x.......x.......'};
+for(const s of SCENES)s.pat.chord=b(CHORDS[s.name]||'................');
+const GENRES=SCENES.splice(4);
+const ORIG=SCENES.map(s=>({name:s.name,pat:structuredClone(s.pat)}));   // the four scenes as written
+let scene=SCENES[0],pat=scene.pat,sel='kick';
+let bpm=scene.bpm,swing=scene.swing;        // bpm: the one tempo of the whole song, every scene plays at it (the slider moves it; a genre's
+                                            // button sets it to that genre's tempo). swing: the scene being heard's, set by the clock every step.
 
 /* ---------- audio ---------- */
 let ac,N={},curves={};
@@ -193,8 +342,9 @@ const curve=k=>{k=Math.round(k*4)/4;if(!curves[k]){const c=new Float32Array(1024
 const G=v=>{const g=ac.createGain();g.gain.value=v;return g};
 const F=(type,f,q)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;if(q)n.Q.value=q;return n};
 const chain=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[0]};
-function impulse(dur,pow){const len=ac.sampleRate*dur|0,buf=ac.createBuffer(2,len,ac.sampleRate);
-  for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,pow)}return buf}
+// reverb impulse: noise falling 60 dB over rt seconds, h(t) = n(t) · 10^(−3t/rt)
+function impulse(rt){const len=ac.sampleRate*rt|0,buf=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(10,-3*i/len)}return buf}
 
 function initAudio(){
   if(ac)return;
@@ -213,25 +363,31 @@ function initAudio(){
   N.dly=ac.createDelay(1);N.dSend=G(1);const fb=G(.45);
   chain(N.dSend,N.dly,F('highpass',500),G(.5),N.master);N.dly.connect(fb);fb.connect(N.dly);
   // room
-  const rv=ac.createConvolver();rv.buffer=impulse(1.6,3);N.vSend=G(1);chain(N.vSend,rv,F('highpass',600),G(.35),N.master);
-  // rumble: kick into reverb, low-passed, distorted, low-passed again, ducked
-  const rr=ac.createConvolver();rr.buffer=impulse(.7,2);const rs=ac.createWaveShaper();rs.curve=curve(4);
-  N.rSend=G(1);N.rOut=G(0);chain(N.rSend,rr,F('lowpass',110),rs,F('lowpass',140),N.rOut,N.duck);
-  // acid: one saw, always running, into a 24 dB resonant lowpass
+  const rv=ac.createConvolver();rv.buffer=impulse(1.6);N.vSend=G(1);chain(N.vSend,rv,F('highpass',600),G(.35),N.master);
+  // rumble: kick into reverb, steep lowpass (48 dB Butterworth), distorted, lowpassed again, ducked.
+  // Web Audio reads a lowpass Q in dB, so the Butterworth Qs 0.54 and 1.31 are given as −5.34 and 2.33 dB.
+  const rr=ac.createConvolver();rr.buffer=impulse(1.4);const rs=ac.createWaveShaper();rs.curve=curve(5);
+  N.rSend=G(1);N.rOut=G(0);chain(N.rSend,rr,F('lowpass',150,-5.34),F('lowpass',150,2.33),rs,F('lowpass',170,-5.34),F('lowpass',170,2.33),N.rOut,N.duck);
+  // acid: one saw, always running, into a 24 dB resonant lowpass (TB-303 style)
   N.ao=ac.createOscillator();N.ao.type='sawtooth';N.ao.frequency.value=98;
-  const as=ac.createWaveShaper();as.curve=curve(2);
-  N.f1=F('lowpass',400,11);N.f2=F('lowpass',400,.7);N.vca=G(0);N.aLv=G(.5);
-  chain(N.ao,G(.6),N.f1,N.f2,as,N.vca,N.aLv,N.duck);const ad=G(.35);N.aLv.connect(ad);ad.connect(N.dSend);
+  const as=ac.createWaveShaper();as.curve=curve(2.5);
+  N.f1=F('lowpass',400,11);N.f2=F('lowpass',400,.7);N.vca=G(0);N.aLv=G(.5);N.acc=0;
+  chain(N.ao,G(.6),N.f1,N.f2,F('highpass',40,.7),as,N.vca,N.aLv,N.duck);N.ad=G(.35);N.aLv.connect(N.ad);N.ad.connect(N.dSend);
   N.ao.start();
-  // key: one signal, in cents, added to the detune of the acid and every bass note, so a held key retunes them at once
+  // note: one signal, in cents, added to the detune of the acid and every bass note. Both sit on G; the held keys move them.
   N.tr=ac.createConstantSource();N.tr.offset.value=kSched*100;N.tr.connect(N.ao.detune);N.tr.start();
+  // the bass gets its own: it plays each key in its own low octave while the acid's riff jumps octaves
+  N.tb=ac.createConstantSource();N.tb.offset.value=bSched*100;N.tb.start();
+  // and the long sounds (pad, drone) theirs: the root of the scene playing, or the first key held, steady through a riff
+  pSched=padK();N.tp=ac.createConstantSource();N.tp.offset.value=pSched*100;N.tp.start();
+  initVox();
   applyParams();
 }
 function applyParams(){
   if(!ac)return;
-  N.rOut.gain.value=P.kick.rumble*1.6;
+  N.rOut.gain.value=P.kick.rumble*2;
   N.f1.Q.value=P.acid.res;N.aLv.gain.value=P.acid.level*.7;
-  N.dly.delayTime.value=60/(playing&&ps||scene).bpm*.75;
+  N.dly.delayTime.value=60/bpm*.75;
 }
 function noiseSrc(t,dur){const s=ac.createBufferSource();s.buffer=N.noise;s.loop=true;s.start(t,Math.random());s.stop(t+dur);return s}
 
@@ -239,79 +395,142 @@ function kick(t){
   const p=P.kick,o=ac.createOscillator(),g=G(0),sh=ac.createWaveShaper(),lv=G(p.level);
   sh.curve=curve(p.drive);
   o.frequency.setValueAtTime(p.pitch*6,t);o.frequency.setTargetAtTime(p.pitch,t,.016);   // pitch sweep is the punch
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.002);g.gain.setTargetAtTime(0,t+.03,p.decay/3.5);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.0015);g.gain.setTargetAtTime(0,t+.012,p.decay/5);
   chain(o,g,sh,lv,N.master);sh.connect(N.rSend);
-  o.start(t);o.stop(t+p.decay*2.5+.2);
-  const c=noiseSrc(t,.03),cg=G(0);cg.gain.setValueAtTime(.3,t);cg.gain.exponentialRampToValueAtTime(.001,t+.012);
-  chain(c,F('highpass',3000),cg,lv);
-  N.duck.gain.cancelScheduledValues(t);N.duck.gain.setValueAtTime(.15,t);N.duck.gain.setTargetAtTime(1,t+.03,.07);
+  o.start(t);o.stop(t+p.decay*1.5+.1);
+  const c=noiseSrc(t,.03),cg=G(0);cg.gain.setValueAtTime(.25,t);cg.gain.exponentialRampToValueAtTime(.001,t+.01);
+  chain(c,F('bandpass',3500,.8),cg,lv);
+  N.duck.gain.cancelScheduledValues(t);N.duck.gain.setTargetAtTime(.15,t,.002);N.duck.gain.setTargetAtTime(1,t+.02,.07);
 }
 function bass(t){
   const p=P.bass,o=ac.createOscillator(),f=F('lowpass',p.cut,2),g=G(0);
-  o.type='sawtooth';o.frequency.value=ROOT;N.tr.connect(o.detune);o.onended=()=>N.tr.disconnect(o.detune);
+  o.type='sawtooth';o.frequency.value=ROOT;N.tb.connect(o.detune);o.onended=()=>N.tb.disconnect(o.detune);
   f.frequency.setValueAtTime(p.cut*3,t);f.frequency.setTargetAtTime(p.cut,t,.03);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.003);g.gain.setTargetAtTime(0,t+.01,p.decay/3);
   chain(o,f,g,G(p.level),N.duck);o.start(t);o.stop(t+p.decay*2+.1);
 }
 function clap(t){
+  // four hands about 11 ms apart, then the tail, through a 1.1 kHz bandpass (909 circuit)
   const p=P.clap,s=noiseSrc(t,p.decay+.3),g=G(0),lv=G(p.level);
-  for(let k=0;k<3;k++){g.gain.setValueAtTime(1,t+k*.011);g.gain.exponentialRampToValueAtTime(.15,t+k*.011+.009)}
-  g.gain.setValueAtTime(1,t+.033);g.gain.exponentialRampToValueAtTime(.0001,t+.033+p.decay);
-  chain(s,F('bandpass',p.tone,1.4),F('highpass',500),g,lv,N.master);
+  g.gain.setValueAtTime(0,t);
+  for(let k=0;k<4;k++){g.gain.setValueAtTime(k<3?1:.8,t+k*.011);g.gain.linearRampToValueAtTime(.05,t+k*.011+.009)}
+  g.gain.setValueAtTime(.75,t+.034);g.gain.setTargetAtTime(0,t+.034,p.decay/5);
+  chain(s,F('highpass',500),F('bandpass',p.tone,2),g,lv,N.master);
   const v=G(.5);lv.connect(v);v.connect(N.vSend);const dl=G(.12);lv.connect(dl);dl.connect(N.dSend);
 }
-function hat(t,p){
-  const hp=F('highpass',p.tone),g=G(0),lv=G(p.level);
-  g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.0001,t+p.decay);
-  chain(hp,g,lv,N.master);const v=G(.12);lv.connect(v);v.connect(N.vSend);
-  const n=noiseSrc(t,p.decay+.05),ng=G(.6);n.connect(ng);ng.connect(hp);
-  for(const r of [2,3,4.16,5.43,6.79,8.21]){                 // six detuned squares, the 808 cymbal recipe
-    const o=ac.createOscillator(),og=G(.12);o.type='square';o.frequency.value=40*r*4;
-    o.connect(og);og.connect(hp);o.start(t);o.stop(t+p.decay+.05)}
+function hat(t,p,open){
+  // six squares -> bandpass at tone and 3.44 kHz -> highpass; a closed hat chokes the open one
+  const bus=G(1),hi=F('bandpass',p.tone*.835,1.2),lo=F('bandpass',3440,1.5),sum=G(1),g=G(0),lv=G(p.level);
+  bus.connect(hi);hi.connect(sum);bus.connect(lo);chain(lo,G(.25),sum);
+  chain(sum,F('highpass',Math.min(p.tone*.75,7500),.9),g,lv,N.master);
+  if(!open&&N.openG){N.openG.gain.cancelScheduledValues(t);N.openG.gain.setTargetAtTime(0,t,.0015);N.openG=null}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.0008);g.gain.setTargetAtTime(0,t+.0008,p.decay/5);
+  if(open)N.openG=g;
+  const v=G(.12);lv.connect(v);v.connect(N.vSend);
+  const n=noiseSrc(t,p.decay+.1),ng=G(.25);n.connect(ng);ng.connect(bus);
+  for(const f of METAL){const o=ac.createOscillator(),og=G(.12);o.type='square';o.frequency.value=f;chain(o,og,bus);o.start(t);o.stop(t+p.decay+.1)}
 }
 // s = this step, prev = the step that really played before it (it may be from another scene), next = the one after it in this pattern
 function acid(s,prev,next,t,sd){
+  if(chordMode()){if(s)polyNote(t,ROOT*2*2**(kSched/12),s.a,sd,1);return}   // the other synths: a fresh voice per note, one note at a time like the 303
   if(!s){if(prev&&prev.s)N.vca.gain.setTargetAtTime(0,t,.012);return}   // a slide held the gate into a bar with no note here: close it
-  const p=P.acid,tied=prev&&prev.s;
-  const f=ROOT*2*Math.pow(2,SCALE[s.d]/12);
-  if(tied){N.ao.frequency.cancelScheduledValues(t);N.ao.frequency.setTargetAtTime(f,t,.02)}   // slide: glide, no retrigger
-  else{
-    N.ao.frequency.cancelScheduledValues(t);N.ao.frequency.setValueAtTime(f,t);
-    const peak=Math.min(14000,p.cut+p.env*(s.a?1.7:1));
-    for(const n of [N.f1,N.f2]){n.frequency.cancelScheduledValues(t);n.frequency.setValueAtTime(peak,t);n.frequency.setTargetAtTime(p.cut,t,p.decay/(s.a?4:3))}
+  const p=P.acid,tied=prev&&prev.s;   // pitch is not set here: the acid is always G, moved by the held keys (arp, retune)
+  if(!tied){                          // a slide ties into this note: no retrigger
+    // 303 accent: filter decay is forced to 0.2 s and back-to-back accents stack
+    N.acc=s.a?Math.min(2.2,(prev&&prev.a?N.acc*.6:0)+1):0;
+    const peak=Math.min(14000,p.cut+p.env*(1+.7*N.acc)),dec=s.a?.2:p.decay;
+    for(const n of [N.f1,N.f2]){n.frequency.cancelScheduledValues(t);n.frequency.setValueAtTime(peak,t);n.frequency.setTargetAtTime(p.cut,t,dec/3)}
     N.vca.gain.cancelScheduledValues(t);N.vca.gain.setTargetAtTime(s.a?1:.6,t,.003);
   }
   if(!(s.s&&next))N.vca.gain.setTargetAtTime(0,t+sd*.55,.012);
 }
+const osc=(type,f)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;return o};
+// polyphonic synth note. Shared sliders: cutoff, resonance, env mod (FM: index), decay, level
+function polyNote(t,f,acc,sd,n){
+  const p=P.acid,type=p.type,g=G(0),lv=G(p.level*(acc?1:.72)/Math.sqrt(n)),dur=p.decay*1.8+.1,end=t+dur+(type===5?sd:0);
+  const fl=F('lowpass',p.cut,Math.min(p.res,14)*.45+.5),peak=Math.min(14000,p.cut+p.env*(acc?1.5:1));
+  fl.frequency.setValueAtTime(peak,t);fl.frequency.setTargetAtTime(p.cut,t,(type===2?p.decay/8:p.decay/4));
+  const srcs=[];
+  if(type===1){                        // FM bell: carrier f, modulator 3.5f, index decays
+    const c=osc('sine',f),m=osc('sine',f*3.5),mg=G(0);mg.gain.setValueAtTime(f*3.5*p.env/600,t);mg.gain.setTargetAtTime(0,t,p.decay/3);
+    chain(m,mg,c.frequency);c.connect(g);srcs.push(c,m);
+  }else if(type===4){                  // supersaw: seven detuned saws (JP-8000 offsets)
+    for(const o of [-.11,-.063,-.0195,0,.0199,.062,.107]){const x=osc('sawtooth',f*(1+o*.18));x.connect(fl);srcs.push(x)}fl.connect(g);
+  }else if(type===5){                  // square lead with delayed vibrato
+    const x=osc('square',f),vib=osc('sine',5.5),vg=G(0);vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(f*.012,t+.15);
+    chain(vib,vg,x.frequency);x.connect(fl);fl.connect(g);srcs.push(x,vib);
+  }else{                               // pluck (one saw) or stab (two saws ±9 cents)
+    for(const c of type===3?[-9,9]:[0]){const x=osc('sawtooth',f);x.detune.value=c;x.connect(fl);srcs.push(x)}fl.connect(g);
+  }
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.003);
+  if(type===5){g.gain.setValueAtTime(1,t+sd*.9);g.gain.setTargetAtTime(0,t+sd*.9,p.decay/4)}else g.gain.setTargetAtTime(0,t+.004,p.decay/4);
+  chain(g,lv,N.duck);const ds=G(.3);lv.connect(ds);ds.connect(N.dSend);
+  for(const x of srcs){x.start(t);x.stop(end)}
+}
+/* chord layer: on each of its hits, a four-note chord from the scale in force, built on a held note: each hit takes
+   the next held key in the note order picked on Z-N (as played for the riff), the way the acid does, so the chords
+   follow the notes. Nothing held: the scene's root. Stacked thirds of the scale (steps n, n+2, n+4, n+6), voiced
+   around G3; two detuned saws a note through a closing low-pass. */
+let chI=0,chId='',chR=0;   // place in the held notes, which keys and order that was for, the root of the last chord
+function chordRoot(){
+  const s=seq();if(!s.length)return rootK;
+  const id=order+s.join('');if(id!==chId){chId=id;chI=0}
+  const ks=s.map(L=>KEYMAP[L]),up=[...new Set(ks)].sort((a,b)=>a-b);
+  if(order==='B')return up[Math.random()*up.length|0];
+  const list=order==='Z'?up:order==='X'?up.slice().reverse():order==='C'?up.concat(up.slice().reverse()):
+    order==='V'?up.map((_,j)=>j%2?up[j>>1]:up[up.length-1-(j>>1)]):ks;   // V: highest, lowest, next highest, ...
+  return list[chI++%list.length];
+}
+function chordKs(b){   // the chord's notes, semitones from G, for bass note b
+  const sc=mode.s,n=sc.length,st=d=>sc[(d%n+n)%n]+12*Math.floor(d/n),r=b-rootK,o=Math.floor(r/12),i=sc.indexOf(r-12*o);
+  let ks=(i<0?[0,3,7,10].map(x=>r+x):[0,2,4,6].map(x=>st(i+n*o+x))).map(x=>x+rootK);
+  while(Math.min(...ks)<-7)ks=ks.map(x=>x+12);while(Math.min(...ks)>4)ks=ks.map(x=>x-12);
+  return ks;
+}
+function chordHit(t){
+  chR=chordRoot();if(sel==='chord')formula();const p=P.chord,ks=chordKs(chR),g=G(0),f=F('lowpass',Math.min(12000,p.cut*3),2),lv=G(p.level*.5/Math.sqrt(ks.length));
+  for(const k of ks)for(const dt of [-8,8]){const o=osc('sawtooth',ROOT*4*2**(k/12));o.detune.value=dt;o.connect(g);o.start(t);o.stop(t+p.decay*3+.2)}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.004);g.gain.setTargetAtTime(0,t+.01,p.decay/3);
+  f.frequency.setValueAtTime(Math.min(12000,p.cut*3),t);f.frequency.setTargetAtTime(p.cut,t,p.decay/4);
+  chain(g,f,lv,N.duck);
+  const e=G(p.wet*.8);lv.connect(e);e.connect(N.dSend);const v=G(.3);lv.connect(v);v.connect(N.vSend);
+}
 let lastA=null;                             // the acid step fired last, so a slide ties to what really played
 function fire(i,t,sc){                      // sc = the scene sounding this bar, which may not be the one on screen
-  const pt=sc.pat,sd=60/sc.bpm/4;
+  const pt=sc.pat,sd=60/bpm/4;
   if((pt.acid[i]&&!M.acid)||(pt.bass[i]&&!M.bass))arp(i,t,pt);
   if(pt.kick[i]&&!M.kick)kick(t);
   if(pt.bass[i]&&!M.bass)bass(t);
+  if(pt.chord[i]&&!M.chord)chordHit(t);
   if(pt.clap[i]&&!M.clap)clap(t);
-  if(pt.hat[i]&&!M.hat)hat(t,P.hat);
-  if(pt.open[i]&&!M.open)hat(t,P.open);
+  if(pt.hat[i]&&!M.hat)hat(t,P.hat,false);
+  if(pt.open[i]&&!M.open)hat(t,P.open,true);
   if(!M.acid)acid(pt.acid[i],lastA,pt.acid[(i+1)%16],t,sd);
   lastA=M.acid?null:pt.acid[i];
+  sing(i,t,sd);
   cue(i,t,pt);
 }
 
-/* ---------- clock: schedule 100 ms ahead on the audio clock, poll every 25 ms ---------- */
+/* ---------- clock: schedule 100 ms ahead on the audio clock, poll every 25 ms ----------
+   swing pushes every second 16th late by (swing − 50%) · 2 · one step */
 // The sequence is the tiles in the white bar, one bar each, on repeat. With none, or with solo on, the graph on screen loops.
-let playing=false,step=0,nextT=0,timer,queue=[];
-let song=[],uid=0,cur=null,qi=0,solo=false,ps=null;   // cur = tile playing this bar, qi = its index, ps = scene scheduled last
+let playing=false,step=0,nextT=0,timer,queue=[],dSd=0;   // dSd = the step length the delay was last set for
+let song=[],uid=0,cur=null,qi=0,solo=false,loopT=null;   // cur = tile playing this bar, qi = its index, loopT = tile looped by double-click
 function nextTile(){
   if(solo||!song.length)return null;
+  if(loopT){qi=song.indexOf(loopT);return loopT}   // looped: the same tile every bar; let go, the sequence carries on after it
   let i=song.indexOf(cur);if(i<0)i=Math.min(qi,song.length)-1;   // its tile was removed: carry on from where it stood
   qi=(i+1)%song.length;return song[qi];
 }
 function tick(){
   while(nextT<ac.currentTime+.1){
-    if(step===0)cur=nextTile();
-    const sc=!solo&&cur?SCENES[cur.s]:scene,sd=60/sc.bpm/4;
-    if(sc!==ps){ps=sc;N.dly.delayTime.setValueAtTime(sd*3,nextT)}
-    fire(step,nextT,sc);queue.push({s:step,t:nextT,k:kSched,sd,sc,tile:!solo&&cur});
+    if(step===0){cur=nextTile();longBar(cur?qi:-1,nextT,240/bpm)}   // a bar line: the long sounds over this bar start, go on or end
+    const sc=!solo&&cur?SCENES[cur.s]:scene;
+    swing=sc.swing;useKey(sc);   // each scene plays at its own swing, key and scale; the tempo is the song's, so a sequence never changes speed
+    const pk=padK();if(pk!==pSched){pSched=pk;N.tp.offset.setTargetAtTime(pk*100,nextT,.05)}   // pad and drone glide to the new note
+    const sd=60/bpm/4,sw=step%2?(swing/100-.5)*2*sd:0;
+    if(sd!==dSd){dSd=sd;N.dly.delayTime.setValueAtTime(sd*3,nextT)}   // the dotted-eighth delay follows the tempo
+    fire(step,nextT+sw,sc);queue.push({s:step,t:nextT,k:kSched,b:bSched,L:LSched,sd,sc,tile:!solo&&cur});
     nextT+=sd;step=(step+1)%16;
   }
   timer=setTimeout(tick,25);
@@ -324,8 +543,9 @@ function cursor(){   // what the speakers are playing now: the queued step whose
 }
 function toggle(){
   initAudio();
+  hushLong();   // stop or start, the long sounds still ringing (and any being auditioned) go quiet
   if(playing){clearTimeout(timer);playing=false;queue=[];cur=null;N.vca.gain.cancelScheduledValues(0);N.vca.gain.setTargetAtTime(0,ac.currentTime,.01)}
-  else{ac.resume();step=0;cur=null;qi=0;ps=null;lastA=null;nextT=ac.currentTime+.06;playing=true;tick()}
+  else{ac.resume();step=0;cur=null;qi=0;lastA=null;dSd=0;nextT=ac.currentTime+.06;playing=true;tick()}
   const pb=document.getElementById('play');pb.classList.toggle('on',playing);pb.setAttribute('aria-label',playing?'Stop':'Play');
 }
 
@@ -336,23 +556,25 @@ new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1
 const X=i=>L+i*(W-L-R)/16,Y=n=>T+n*(H-T-B);
 // one scene's pattern as functions of time, into any box. The big graph and the small ones in the white bar both use it.
 function plot(g,sc,X,Y,lw,sel){
-  const pt=sc.pat,sw=X(1)-X(0),sd=60/sc.bpm/4,aY=d=>Y(BAND.acid[1])-(d/7)*(Y(BAND.acid[1])-Y(BAND.acid[0]));
+  const pt=sc.pat,sw=X(1)-X(0),sd=60/bpm/4,aY=d=>Y(BAND.acid[1])-(d/7)*(Y(BAND.acid[1])-Y(BAND.acid[0]));
   g.strokeStyle=g.fillStyle=sc.ink;g.lineCap='round';g.lineJoin='round';
-  for(const v of ['acid','open','hat','clap','kick','bass']){
+  for(const v of ['acid','chord','open','hat','clap','kick','bass']){
     const [b0,b1]=BAND[v],top=Y(b0),bot=Y(b1),mid=(top+bot)/2,on=v===sel;
     // faint grid for the selected voice shows where a click lands
-    if(on){g.globalAlpha=.28;for(let i=0;i<16;i++){if(v==='acid'){for(let d=0;d<8;d++)dotAt(g,X(i)+sw*.3,aY(d),1.3)}else if(!pt[v][i])dotAt(g,X(i)+sw*.3,v==='kick'||v==='bass'?bot:mid,1.6)}}
+    if(on){g.globalAlpha=.28;for(let i=0;i<16;i++){if(v==='acid'){dotAt(g,X(i)+sw*.3,aY(0),1.6)}else if(!pt[v][i])dotAt(g,X(i)+sw*.3,v==='kick'||v==='bass'?bot:mid,1.6)}}
     g.globalAlpha=M[v]?.18:sel?(on?1:.6):.9;g.lineWidth=lw;
     for(let i=0;i<16;i++){
       const s=pt[v][i];if(!s)continue;const x=X(i);
       g.beginPath();
       if(v==='kick'||v==='bass'){
-        const tc=(v==='kick'?P.kick.decay/3.5:P.bass.decay/3)/sd;let len=v==='kick'?4:1.4;
+        const tc=(v==='kick'?P.kick.decay/5:P.bass.decay/3)/sd;let len=v==='kick'?4:1.4;
         for(let j=1;j<=4;j++)if(pt[v][(i+j)%16]){len=Math.min(len,j-.12);break}
         len=Math.min(len,16-i);
         for(let u=0;u<=len;u+=.03){const y=bot-(bot-top)*Math.exp(-u/tc);u?g.lineTo(x+u*sw,y):g.moveTo(x,y)}
       }else if(v==='hat'||v==='open'){
         const l=Math.min(Math.max(P[v].decay/sd,.18),v==='open'?2.5:.8);g.moveTo(x,mid);g.lineTo(Math.min(x+l*sw,X(16)),mid);
+      }else if(v==='chord'){   // a chord: three stacked lines, as long as it rings
+        const l=Math.min(Math.max(P.chord.decay/sd,.3),2);for(const y of [top,mid,bot]){g.moveTo(x,y);g.lineTo(Math.min(x+l*sw,X(16)),y)}
       }else if(v==='clap'){
         g.moveTo(x,top);g.lineTo(x+sw*.35,top);g.lineTo(x+sw*.6,bot);g.lineTo(x+sw*(.6+Math.min(P.clap.decay/sd,1)*.35),bot);
       }else{
@@ -384,7 +606,7 @@ function draw(){
     cx.globalAlpha=1;cx.fillStyle=here?scene.dot:q.sc.bg;cx.beginPath();cx.arc(px,ax,8,0,7);cx.fill();
     cx.lineWidth=here?1:1.5;cx.stroke();
   }
-  if(song.length)drawSong(q);
+  if(song.length){drawSong(q);drawLane(q)}
 }
 function dotAt(g,x,y,r){g.beginPath();g.arc(x,y,r,0,7);g.fill()}
 
@@ -395,42 +617,70 @@ function hit(px,py){   // a tap on the graph (a drag lifts it into the sequence 
   for(const k in BAND){const [b0,b1]=BAND[k],d=n<b0?b0-n:n>b1?n-b1:0;if(d<best){best=d;v=k}}
   if(v!==sel){select(v)}
   if(v==='acid'){
-    const [b0,b1]=BAND.acid,d=Math.max(0,Math.min(7,Math.round((b1-n)/(b1-b0)*7))),s=pat.acid[i];
+    const s=pat.acid[i],d=s?s.d:0;   // a new note sits on the root (the held keys pick the pitch); a genre line's notes keep theirs
     if(!s||s.d!==d)pat.acid[i]={d,a:false,s:false};
     else if(!s.a&&!s.s)s.a=true;else if(s.a&&!s.s){s.a=false;s.s=true}else pat.acid[i]=null;
   }else pat[v][i]=pat[v][i]?0:1;
   if(ac&&!playing&&pat[v][i]){const t=ac.currentTime+.01;ac.resume();
-    ({kick,bass,clap,hat:t=>hat(t,P.hat),open:t=>hat(t,P.open),acid:t=>{acid(pat.acid[i],null,null,t,60/bpm/4);N.vca.gain.setTargetAtTime(0,t+.25,.012)}})[v](t)}
+    ({kick,bass,clap,chord:chordHit,hat:t=>hat(t,P.hat,false),open:t=>hat(t,P.open,true),acid:t=>{acid(pat.acid[i],null,null,t,60/bpm/4);if(!chordMode())N.vca.gain.setTargetAtTime(0,t+.25,.012)}})[v](t)}
+  renderParts();
 }
 
 /* ---------- formula and controls ---------- */
 const fmt=v=>v>=100?Math.round(v):v>=10?v.toFixed(1):v.toFixed(2);
 const fr=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`;
 const FORM={
-  kick:p=>`<i>y</i> = tanh(${fmt(p.drive)} sin 2π∫<i>f</i> d<i>t</i>) · <i>e</i><sup>−3.5<i>t</i>/${fmt(p.decay)}</sup> ,&emsp;<i>f</i> = ${fmt(p.pitch)}(1 + 5<i>e</i><sup>−<i>t</i>/0.016</sup>) ,&emsp;rumble = ${fmt(p.rumble)} · lp<sub>110</sub>(reverb(<i>y</i>))`,
-  bass:p=>`<i>y</i> = lp<sub>${fmt(p.cut)}</sub>(saw(${+(ROOT*2**(tr/12)).toFixed(1)}<i>t</i>)) · <i>e</i><sup>−3<i>t</i>/${fmt(p.decay)}</sup> · (1 − 0.85 kick)`,
-  clap:p=>`<i>y</i> = bp<sub>${fmt(p.tone)}</sub>(noise) · max(<i>e</i><sup>−(<i>t</i> mod 0.011)/0.005</sup> if <i>t</i> &lt; 0.033 , <i>e</i><sup>−(<i>t</i>−0.033)/${fmt(p.decay)}</sup>)`,
-  hat:p=>`<i>y</i> = hp<sub>${fmt(p.tone)}</sub>(noise + Σ<sub><i>k</i>=1..6</sub> sq(160<i>r<sub>k</sub>t</i>)) · <i>e</i><sup>−<i>t</i>/${fmt(p.decay)}</sup>`,
-  acid:p=>`<i>y</i> = lp<sup>4</sup><sub><i>c</i>(<i>t</i>)</sub>(saw(98 · 2<sup>${fr('<i>n</i>'+(tr?` ${tr>0?'+':'−'} ${Math.abs(tr)}`:''),'12')}</sup><i>t</i>)) ,&emsp;<i>c</i>(<i>t</i>) = ${fmt(p.cut)} + ${fmt(p.env)}<i>e</i><sup>−3<i>t</i>/${fmt(p.decay)}</sup> ,&emsp;<i>Q</i> = ${fmt(p.res)}`
+  kick:p=>`<i>y</i> = tanh(${fmt(p.drive)} sin 2π∫<i>f</i> d<i>t</i>) · <i>e</i><sup>−5<i>t</i>/${fmt(p.decay)}</sup> ,&emsp;<i>f</i> = ${fmt(p.pitch)}(1 + 5<i>e</i><sup>−<i>t</i>/0.016</sup>) ,&emsp;rumble = ${fmt(p.rumble)} · lp<sub>150</sub>(reverb(<i>y</i>))`,
+  bass:p=>`<i>y</i> = lp<sub>${fmt(p.cut)}</sub>(saw(${+(ROOT*2**(trB/12)).toFixed(1)}<i>t</i>)) · <i>e</i><sup>−3<i>t</i>/${fmt(p.decay)}</sup> · (1 − 0.85 kick)`,
+  clap:p=>`<i>y</i> = bp<sub>${fmt(p.tone)}</sub>(noise) · [ Σ<sub><i>k</i>=0..3</sub> (1 − (<i>t</i> − 0.011<i>k</i>)/0.009)<sub>+</sub> + 0.75<i>e</i><sup>−5(<i>t</i>−0.034)/${fmt(p.decay)}</sup> ]`,
+  hat:p=>`<i>y</i> = hp( bp<sub>${fmt(p.tone*.835)}</sub>(<i>m</i>) + ¼ bp<sub>3440</sub>(<i>m</i>) ) · <i>e</i><sup>−5<i>t</i>/${fmt(p.decay)}</sup> ,&emsp;<i>m</i> = Σ<sub><i>k</i>=1..6</sub> sq(<i>f<sub>k</sub>t</i>) ,&emsp;<i>f</i> = 205, 304, 370, 523, 540, 800`,
+  chord:p=>`<i>y</i> = Σ<sub><i>k</i> ∈ {${chordKs(chR).map(keyName).join(' ')}}</sub> lp<sub><i>c</i>(<i>t</i>)</sub>(saw(196 · 2<sup>${fr('<i>k</i>','12')}</sup><i>t</i>)) · <i>e</i><sup>−3<i>t</i>/${fmt(p.decay)}</sup> ,&emsp;<i>c</i>(<i>t</i>) = ${fmt(p.cut)}(1 + 2<i>e</i><sup>−4<i>t</i>/${fmt(p.decay)}</sup>) ,&emsp;echo ${fmt(p.wet)}`,
+  acid:p=>p.type?SYNTHF[p.type](p):`<i>y</i> = lp<sup>4</sup><sub><i>c</i>(<i>t</i>)</sub>(saw(98 · 2<sup>${fr('<i>k</i>','12')}</sup><i>t</i>)) ,&emsp;<i>k</i> = ${tr<0?'−'+(-tr):tr} ,&emsp;<i>c</i>(<i>t</i>) = ${fmt(p.cut)} + ${fmt(p.env)}<i>e</i><sup>−3<i>t</i>/${fmt(p.decay)}</sup> ,&emsp;<i>Q</i> = ${fmt(p.res)}`
 };
 FORM.open=FORM.hat;
+const envF=p=>`<i>e</i><sup>−4<i>t</i>/${fmt(p.decay)}</sup>`;
+const SYNTHF={   // the polyphonic acid synths: Σ over the notes of the chord
+  1:p=>`<i>y</i> = Σ<sub>notes</sub> sin(2π<i>ft</i> + <i>I</i>(<i>t</i>) sin(2π·3.5<i>ft</i>)) · ${envF(p)} ,&emsp;<i>I</i>(<i>t</i>) = ${fmt(p.env/600)}<i>e</i><sup>−3<i>t</i>/${fmt(p.decay)}</sup>`,
+  2:p=>`<i>y</i> = Σ<sub>notes</sub> lp<sub>${fmt(p.cut)} + ${fmt(p.env)}<i>e</i><sup>−8<i>t</i>/${fmt(p.decay)}</sup></sub>(saw(<i>f</i>)) · ${envF(p)}`,
+  3:p=>`<i>y</i> = Σ<sub>notes</sub> lp<sub><i>c</i>(<i>t</i>)</sub>(saw(<i>f</i>·2<sup>−9/1200</sup>) + saw(<i>f</i>·2<sup>9/1200</sup>)) · ${envF(p)} ,&emsp;<i>c</i>(<i>t</i>) = ${fmt(p.cut)} + ${fmt(p.env)}<i>e</i><sup>−4<i>t</i>/${fmt(p.decay)}</sup>`,
+  4:p=>`<i>y</i> = Σ<sub>notes</sub> lp<sub><i>c</i>(<i>t</i>)</sub>( Σ<sub><i>k</i>=1..7</sub> saw(<i>f</i>(1 + 0.18<i>o<sub>k</sub></i>)) ) · ${envF(p)} ,&emsp;<i>o</i> = 0, ±0.02, ±0.06, ±0.11`,
+  5:p=>`<i>y</i> = Σ<sub>notes</sub> lp<sub>${fmt(p.cut)}</sub>(sq(<i>f</i>(1 + 0.012 sin 2π·5.5<i>t</i>))) · gate`
+};
 const $=id=>document.getElementById(id);
 function formula(){$('formula').innerHTML=FORM[sel](P[sel])}
+function renderPresets(){   // the synth chooser, under the voice buttons while acid is selected
+  const el=$('presets');el.hidden=sel!=='acid';if(el.hidden)return;
+  el.innerHTML='<span>synth</span>'+SYNTHS.map((n,k)=>`<button data-y="${k}" aria-pressed="${P.acid.type===k}">${n}</button>`).join('');
+  for(const b of el.querySelectorAll('[data-y]'))b.onclick=()=>{
+    P.acid.type=+b.dataset.y;if(ac)N.vca.gain.setTargetAtTime(0,ac.currentTime,.01);   // leaving the 303: close its gate
+    retune(seq()[0]||home());select('acid');
+    const i=pat.acid.findIndex(Boolean);if(ac&&!playing&&i>=0){const t=ac.currentTime+.01;ac.resume();acid(pat.acid[i],null,null,t,60/bpm/4);if(!chordMode())N.vca.gain.setTargetAtTime(0,t+.25,.012)}
+  };
+}
+const samePart=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function renderParts(){   // the part chooser: this voice's pattern from a scene as first written, or from a genre
+  const src=[...ORIG,...GENRES],el=$('parts');
+  el.innerHTML=`<span>${sel} part</span>`+src.map((x,k)=>`<button data-p="${k}" title="${x.about||'scene '+x.name+' as first written'}" aria-pressed="${samePart(x.pat[sel],pat[sel])}">${x.name}</button>`).join('');
+  for(const b of el.querySelectorAll('[data-p]'))b.onclick=()=>{pat[sel].splice(0,16,...structuredClone(src[+b.dataset.p].pat[sel]));renderParts()};
+}
 function select(v){
   sel=v;
   for(const el of $('voices').children)el.setAttribute('aria-pressed',el.dataset.v===v);
   $('mute').textContent=M[v]?'muted':'mute';$('mute').setAttribute('aria-pressed',M[v]);
   $('knobs').innerHTML=DEF[v].map(d=>`<div class="k"><label for="k-${d[0]}">${d[1]}<output id="o-${d[0]}">${fmt(P[v][d[0]])} ${d[5]}</output></label><input id="k-${d[0]}" type="range" min="${d[2]}" max="${d[3]}" step="${(d[3]-d[2])/200}" value="${P[v][d[0]]}"></div>`).join('');
   for(const d of DEF[v])$('k-'+d[0]).oninput=e=>{P[v][d[0]]=+e.target.value;$('o-'+d[0]).textContent=fmt(P[v][d[0]])+' '+d[5];formula();applyParams()};
-  formula();
+  formula();renderPresets();renderParts();
 }
 function setScene(s){
-  scene=s;pat=s.pat;bpm=s.bpm;
+  scene=s;pat=s.pat;
   const st=document.documentElement.style;st.setProperty('--bg',s.bg);st.setProperty('--ink',s.ink);st.setProperty('--dot',s.dot);
   st.setProperty('--faint',s.ink+'99');
   for(const el of $('scenes').children)el.setAttribute('aria-pressed',el.textContent===s.name);
-  $('bpm').value=bpm;$('bpmv').textContent=bpm+' bpm';applyParams();songUI();
+  $('bpm').value=bpm;$('bpmv').textContent=bpm+' bpm';$('swing').value=s.swing;$('swingv').textContent='swing '+s.swing+'%';
+  if(heard()===s){swing=s.swing;if(useKey(s))retune(seq()[0]||home())}   // a sequence on another scene keeps its own until this one plays
+  applyParams();songUI();renderParts();
 }
+const heard=()=>playing&&!solo&&cur?SCENES[cur.s]:scene;   // the scene the clock is playing (or would play)
 const rnd=p=>Math.random()<p;
 function randomise(v){
   const o=pat[v];
@@ -440,74 +690,459 @@ function randomise(v){
     else if(v==='clap')o[i]=i===4||i===12?1:rnd(.06)?1:0;
     else if(v==='hat')o[i]=rnd(.6)?1:0;
     else if(v==='open')o[i]=i%4===2?(rnd(.85)?1:0):rnd(.05)?1:0;
-    else o[i]=rnd(.65)?{d:[0,0,0,0,0,1,2,3,4,5,6,7][Math.random()*12|0],a:rnd(.3),s:rnd(.25)}:null;
+    else if(v==='chord')o[i]=i%4===2?(rnd(.7)?1:0):rnd(.08)?1:0;
+    else o[i]=rnd(.65)?{d:0,a:rnd(.3),s:rnd(.25)}:null;
   }
 }
 
-$('scenes').innerHTML=SCENES.map(s=>`<button><i class="sw" style="--c:${s.bg}"></i>${s.name}</button>`).join(' ');
-[...$('scenes').children].forEach((el,i)=>el.onclick=()=>setScene(SCENES[i]));
+$('scenes').innerHTML=SCENES.map(s=>`<button title="${s.about?s.bpm+' bpm · ':''}${keyName(s.root)} ${SCALES[s.mode].n}${s.about?' · '+s.about:''}"><i class="sw" style="--c:${s.bg}"></i>${s.name}</button>`).join(' ');
+const setBpm=v=>{bpm=v;$('bpm').value=v;$('bpmv').textContent=v+' bpm';applyParams()};   // the song's one tempo
+[...$('scenes').children].forEach((el,i)=>el.onclick=()=>{const s=SCENES[i];if(s.about)setBpm(s.bpm);setScene(s)});   // a genre brings its tempo with it
 $('voices').innerHTML=TABS.map(v=>`<button data-v="${v}">${v}</button>`).join(' ');
 for(const el of $('voices').children)el.onclick=()=>select(el.dataset.v);
-$('bpm').oninput=e=>{bpm=scene.bpm=+e.target.value;$('bpmv').textContent=bpm+' bpm';applyParams()};
+$('bpm').oninput=e=>setBpm(+e.target.value);   // the whole song's tempo: every scene moves together
+$('swing').oninput=e=>{scene.swing=+e.target.value;$('swingv').textContent='swing '+scene.swing+'%';if(heard()===scene)swing=scene.swing};   // this scene's swing
 $('play').onclick=toggle;
-$('new').onclick=()=>randomise(sel);
+$('new').onclick=()=>{randomise(sel);renderParts()};
 $('mute').onclick=()=>{M[sel]=!M[sel];if(sel==='acid'&&ac)N.vca.gain.setTargetAtTime(0,ac.currentTime,.01);select(sel)};
 
-/* ---------- keyboard: hold a letter to move the song to another key, let go to come home ----------
-   One key held: the song sits in that key. Several held: each new acid or bass note takes the next one,
-   in the order they went down, so the held keys become a melody. Space while holding locks them in. */
-const held=[];                              // keys down, in the order they went down
-const mapped=()=>held.filter(L=>L in KEYMAP);
-const seq=()=>{const h=mapped();return h.length?h:lock||[]};   // what the song cycles through right now
-const same=(a,b)=>!!a&&!!b&&a.join()===b.join();
-function retune(k){   // move now, not on the next note, and drop the per-note moves already scheduled
-  kSched=k;if(!ac)return;
-  const now=ac.currentTime;N.tr.offset.cancelScheduledValues(now);N.tr.offset.setTargetAtTime(k*100,now,.004);
-  for(const q of queue)q.k=k;               // the step sounding now moved too, so the keycaps should show it
+/* ---------- keyboard: 1-5 pick the scale, letters pick the notes ----------
+   Nothing held: acid and bass play one note, G. One letter held: they play that note. Several held: they become a
+   two-bar riff on the pattern's own rhythm (see riff), the same every time those keys are held in that order.
+   Space while holding locks them in; space on its own unlocks. Space never plays or stops: that is the play button. */
+const held=[];                              // keys down, in the order they went down (letters, digits, Space)
+const ok=L=>L in KEYMAP&&inScale(KEYMAP[L]);   // a letter whose note is in the scale
+const mapped=()=>held.filter(ok);
+const seq=()=>{const h=mapped();return h.length?h:lock?lock.filter(ok):[]};   // the notes the song plays right now, in the order pressed
+// (a locked note outside the scale of the scene playing sits out, and comes back with a scene that has it)
+function retune(L){   // move to key L now, not on the next step, and drop the per-step moves already scheduled
+  const k=KEYMAP[L];kSched=bSched=k;LSched=L;if(!ac)return;
+  const now=ac.currentTime;
+  for(const c of [N.tr,N.tb]){c.offset.cancelScheduledValues(now);c.offset.setTargetAtTime(k*100,now,.004)}
+  for(const q of queue){q.k=k;q.b=k;q.L=L}        // the step sounding now moved too, so the keycaps should show it
 }
-function arp(i,t,pt){    // called by the clock on every step where acid or bass plays a new note; pt = the pattern sounding
-  const s=seq(),k=s.length?KEYMAP[s[arpI++%s.length]]:0;if(k===kSched)return;
-  const p=lastA,tied=p&&p.s&&pt.acid[i]&&!M.acid;   // an acid slide glides into the new key too
-  kSched=k;if(tied)N.tr.offset.setTargetAtTime(k*100,t,.02);else N.tr.offset.setValueAtTime(k*100,t);
+
+/* riff: several held notes become a two-bar sequence instead of a round-robin. The rhythm, accents and slides stay the
+   pattern's: only steps where acid or bass play get a note. The first key pressed is home and starts most beats; the
+   second answers it. Beats 1-3 are a short motif (beat 2 varied), beat 4 a turnaround that falls in bar 1 and climbs
+   in bar 2. Notes stay in the keys' own octave; with 2 or 3 keys the home note sometimes lifts an octave. Every held
+   key sounds once a bar. The same keys in the same order always give the same riff; another order gives another. */
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};   // mulberry32
+let memo={};
+function riff(keys,pt){   // two bars of 16 steps, each {L: the key, k: semitones from G} or null on a rest
+  const live=[...Array(16).keys()].map(i=>!!((pt.acid[i]&&!M.acid)||(pt.bass[i]&&!M.bass)));
+  const id=keys.join('')+live.map(Number).join('');if(memo.id===id)return memo.r;
+  let h=2166136261;for(const c of keys.join(''))h=Math.imul(h^c.charCodeAt(0),16777619);
+  const R=rng(h),pick=a=>a[R()*a.length|0];
+  const P=keys.map(L=>({L,k:KEYMAP[L]})),A=P[0],B=P[1],up={L:A.L,k:A.k+12},lo=[...P].sort((a,b)=>a.k-b.k);
+  const pool=[A,A,B,B,...P.slice(2),...(P.length<4?[up]:[])];
+  const motif=[A];
+  for(let o=1;o<4;o++){let n=pick(pool);if(n.k===motif[o-1].k)n=pick(pool);motif.push(n)}
+  const vary=motif.slice(),c=live.slice(4,8).filter(Boolean).length;   // beat 2 changes one of the notes it really plays
+  if(c>1){const v=1+(R()*(c-1)|0);vary[v]=pick(P.filter(n=>n.k!==motif[v].k))}
+  const turn=[[B,...lo.filter(n=>n!==B).reverse()],[...lo.filter(n=>n!==A),up]];
+  const first=i=>!live.slice(i&~3,i).some(Boolean);   // the first note of its beat
+  const r=[0,1].map(b=>{
+    const beats=[motif,vary,motif,turn[b]],bar=Array(16).fill(null);
+    for(let j=0;j<4;j++)for(let s=0,o=0;s<4;s++)if(live[j*4+s])bar[j*4+s]=beats[j][o++%beats[j].length];
+    const count=L=>bar.filter(x=>x&&x.L===L).length;
+    for(const n of P)if(!count(n.L))   // a held key that never sounds: put it over a repeated note, late in the bar
+      for(let i=15;i>=0;i--)if(bar[i]&&!first(i)&&count(bar[i].L)>1){bar[i]=n;break}
+    return bar;
+  });
+  memo={id,r};return r;
 }
-const settle=()=>{const s=seq();if(s.length<2||!s.some(L=>KEYMAP[L]===kSched)){arpI=1;retune(s.length?KEYMAP[s[0]]:0)}};   // left a key that's no longer held: jump back now
-function press(L){if(held.includes(L))return;held.push(L);if(L in KEYMAP){arpI=0;retune(KEYMAP[L])}}
+let bar=0,lastI=16;
+/* note order, the way GarageBand's arpeggiator does it (Note Order and Octave Range): Z up, X down, C up and down
+   (the top and bottom notes repeat), V outside in (highest, lowest, next highest, ...), B random, N as played,
+   and M the two-bar riff. 6-9 set the octave range: with 2 or more, the order runs on through the octaves above
+   before it starts again. The pattern still sets the rhythm: one held note per acid or bass note. */
+const ARPS={Z:['up','up'],X:['down','down'],C:['up and down','up/dn'],V:['outside in','out-in'],B:['random','rand'],N:['as played','played'],M:['riff','riff']};
+let order='Z',octR=1,arpI=0,arpId='',lastR=null;
+function arpNote(s,pt,i){
+  if(order==='M')return s.length>1?riff(s,pt)[bar%2][i]||P0(s):P0(s);
+  const id=order+octR+s.join('');if(id!==arpId){arpId=id;arpI=0}   // new keys or a new order: start from the top
+  const seen=new Set(),asc=[];
+  for(let o=0;o<octR;o++)for(const L of s)asc.push({L,k:KEYMAP[L]+12*o});
+  asc.sort((a,b)=>a.k-b.k);const up=asc.filter(n=>!seen.has(n.k)&&seen.add(n.k));
+  if(order==='B'){let n;do n=up[Math.random()*up.length|0];while(up.length>1&&n.k===lastR);lastR=n.k;return n}   // random, never the same note twice in a row
+  let list=up;
+  if(order==='X')list=up.slice().reverse();
+  else if(order==='C')list=up.concat(up.slice().reverse());
+  else if(order==='V'){list=[];for(let a=0,z=up.length-1;a<=z;){list.push(up[z--]);if(a<=z)list.push(up[a++])}}
+  else if(order==='N'){list=[];for(let o=0;o<octR;o++)for(const L of s)list.push({L,k:KEYMAP[L]+12*o})}
+  return list[arpI++%list.length];
+}
+/* write: while keys are held (or locked) the acid's notes are theirs; let go and the written line plays again.
+   + writes what the held keys play into the acid line of the scene on screen, one note per acid step: the rhythm,
+   accents and slides stay. - puts back the line from before the last write. */
+let undoA=null,flash='',flashT=0;
+const notice=m=>{flash=m;shown='';clearTimeout(flashT);flashT=setTimeout(()=>{flash='';shown=''},1600)};
+function writeLine(){
+  const s=seq(),sc=scene,pt=sc.pat;if(!s.length){notice('hold keys, then +');return}
+  const md=SCALES[sc.mode],n=md.s.length;
+  const toDeg=k=>{const r=k-sc.root,o=Math.floor(r/12),i=md.s.indexOf(r-12*o);return i<0?null:i+n*o};
+  const keep=[arpI,arpId,lastR,bar];arpId='';bar=0;   // play the order from the top, offline, then put the live arp back
+  const notes=Array(16).fill(null),blank=!pt.acid.some(Boolean);   // an empty acid line takes the steps the held notes play on
+  for(let i=0;i<16;i++){if(!((pt.acid[i]&&!M.acid)||(pt.bass[i]&&!M.bass)))continue;
+    const nt=s.length>1||octR>1?arpNote(s,pt,i):P0(s);if(pt.acid[i]||blank)notes[i]=toDeg(nt.k)}
+  [arpI,arpId,lastR,bar]=keep;
+  const ds=notes.filter(d=>d!=null);if(!ds.length){notice('nothing to write');return}
+  const lift=Math.min(...ds)<0?n*Math.ceil(-Math.min(...ds)/n):0;   // the graph's acid rows are steps 0 to 7: shift into them by whole octaves
+  undoA={sc,acid:structuredClone(pt.acid)};
+  pt.acid.splice(0,16,...pt.acid.map((x,i)=>{if(notes[i]==null)return x;let d=notes[i]+lift;while(d>7)d-=n;return{...(x||{a:false,s:false}),d:Math.max(0,d)}}));
+  renderParts();notice('written');
+}
+function undoLine(){
+  if(!undoA){notice('nothing to undo');return}
+  undoA.sc.pat.acid.splice(0,16,...undoA.acid);undoA=null;renderParts();notice('undone');
+}
+function arp(i,t,pt){    // called by the clock on every step where acid or bass plays a note; pt = the pattern sounding
+  if(i<=lastI)bar++;lastI=i;
+  const s=seq(),n=!s.length?lineNote(pt.acid[i]):s.length>1||octR>1?arpNote(s,pt,i):P0(s);
+  const k=n.k,b=n.b??KEYMAP[n.L];LSched=n.L;
+  const p=lastA,tied=p&&p.s&&pt.acid[i]&&!M.acid;   // an acid slide glides into the new note too
+  if(k!==kSched){kSched=k;if(tied)N.tr.offset.setTargetAtTime(k*100,t,.02);else N.tr.offset.setValueAtTime(k*100,t)}
+  if(b!==bSched){bSched=b;N.tb.offset.setValueAtTime(b*100,t)}
+}
+const P0=s=>{const L=s[0]||home();return{L,k:KEYMAP[L]}};   // one key, or none: that note, or the scene's root
+// nothing held: the acid plays the pattern's own line (scale degrees) in the scene's key, the bass sits on the root
+const lineNote=st=>{const k=rootK+degK(st?st.d:0);return{L:letterOf(k),k,b:rootK}};
+const settle=()=>{const s=seq();if(s.length<2||!s.includes(LSched))retune(s[0]||home())};   // left a key that's no longer held: jump back now
+function useKey(sc){   // make scene sc's key and scale the ones in force (the clock calls this every step); true if they changed
+  if(sc.root===rootK&&SCALES[sc.mode]===mode)return false;
+  rootK=sc.root;mode=SCALES[sc.mode];shown='';formula();return true;
+}
+function setMode(i){   // 1-5: a new scale for the scene on screen. Notes outside it drop out of the lock and stop working.
+  scene.mode=i;if(heard()!==scene)return;   // a sequence is on another scene: this scale starts when this scene plays
+  useKey(scene);
+  if(lock){lock=lock.filter(ok);if(!lock.length)lock=null}
+  retune(seq()[0]||home());
+}
+function press(L){
+  if(held.includes(L))return;held.push(L);
+  if(ok(L))retune(L);
+  else if(/^[1-5]$/.test(L))setMode(L-1);
+  else if(L in ARPS){order=L;arpId=''}
+  else if(/^[6-9]$/.test(L)){octR=L-5;arpId=''}
+  else if(L==='+')writeLine();
+  else if(L==='-')undoLine();
+}
 function lift(L){const i=held.indexOf(L);if(i<0)return;held.splice(i,1);if(L in KEYMAP)settle()}
-const unlocks=h=>lock&&(same(h,lock)||h.join()==='G');   // space on the locked keys, or on home, lets go
 function space(){
-  const h=mapped();if(!h.length){toggle();return}
-  lock=unlocks(h)||h.join()==='G'?null:h.slice();
+  const h=mapped();
+  if(!h.length){if(lock){lock=null;settle()}return}   // nothing held: unlock
+  lock=h.join()===home()?null:h.slice();              // the root is home, so locking it alone is the same as unlocking
 }
+// dot colours: red means one note is being played; when several make a melody each gets its own colour, in the order pressed
+const ONE='#e8334f',MANY=['#2f6bff','#ffcc1f','#22b36b','#9b5cff','#19c6d6','#ff7a1a','#ff5cc8','#ffffff'];
+const noteCol=(i,n)=>n<2?ONE:MANY[i%MANY.length];
+const spaceSays=h=>h.length?(lock&&h.join()===home()?'unlock':'lock'):lock?'unlock':'lock';
 let shown='';
 function showKey(){   // the keycaps, readout and formula follow the note being heard, not the one being scheduled
-  let k=kSched;
-  if(playing&&ac){const now=ac.currentTime;while(queue.length>1&&queue[1].t<=now)queue.shift();if(queue[0]&&queue[0].t<=now)k=queue[0].k}
-  const h=mapped(),sig=[k,held,lock,playing].join('|');if(sig===shown)return;shown=sig;
-  for(const el of $('kb').querySelectorAll('.cap')){const L=el.dataset.k;
-    el.classList.toggle('down',held.includes(L));el.classList.toggle('lock',!!lock&&lock.includes(L));if(L in KEYMAP)el.classList.toggle('now',KEYMAP[L]===k)}
-  $('spv').textContent=h.length?(unlocks(h)?'unlock':'lock'):playing?'stop':'play';
-  $('keyv').textContent=keyName(k)+' phrygian'+(k?` ${k>0?'+':'−'}${Math.abs(k)}`:'')+(lock&&!h.length?' locked':'');
-  if(k!==tr){tr=k;formula()}
+  showVox();
+  let k=kSched,nowL=LSched,kb=bSched;
+  if(playing&&ac){const now=ac.currentTime;while(queue.length>1&&queue[1].t<=now)queue.shift();if(queue[0]&&queue[0].t<=now){k=queue[0].k;nowL=queue[0].L;kb=queue[0].b??kb}}
+  const h=mapped(),sig=[k,nowL,kb,held,lock,mode.n,rootK,order,octR,!!undoA,flash].join('|');if(sig===shown)return;shown=sig;
+  const sq=seq(),picks=sq.length?sq:[nowL||home()];   // nothing held or locked: the note being heard (the root, or the pattern's line)
+  for(const el of $('kb').querySelectorAll('.cap')){const L=el.dataset.k,num=/^\d$/.test(L);
+    el.classList.toggle('down',held.includes(L));
+    el.classList.toggle('lock',num?(L>0&&L<6?SCALES[L-1]===mode:+L-5===octR):L in ARPS?L===order:!!lock&&lock.includes(L));
+    if(L==='+')el.classList.toggle('idle',!sq.length);if(L==='-')el.classList.toggle('idle',!undoA);
+    if(L in KEYMAP){const n=picks.indexOf(L);el.classList.toggle('off',!ok(L));el.classList.toggle('pick',n>=0);el.classList.toggle('now',L===nowL);if(n>=0)el.style.setProperty('--nc',noteCol(n,picks.length))}}
+  const sp=$('kb').querySelector('.sp');$('spv').textContent=spaceSays(h);sp.classList.toggle('idle',!h.length&&!lock);
+  $('keyv').innerHTML=keyName(rootK)+' '+mode.n+((sq.length>1||octR>1)?` · ${ARPS[order][0]}${octR>1?' ×'+octR:''}`:'')+(sq.length?' →'+picks.map((L,n)=>`<span class="nn${L===nowL?' cur':''}"><span class="d" style="--nc:${noteCol(n,picks.length)}"></span>${keyName(KEYMAP[L])}</span>`).join(''):'')+(lock&&!h.length?' locked':'')+(flash?' · '+flash:'');
+  if(k!==tr||nowL!==trL||kb!==trB){tr=k;trL=nowL;trB=kb;formula()}
 }
 const cap=L=>L in KEYMAP
-  ?`<button class="cap${L==='G'?' now':''}" data-k="${L}" tabindex="-1" aria-label="${L}, hold for ${keyName(KEYMAP[L])}"><b>${L}</b><i>${keyName(KEYMAP[L])}</i></button>`
+  ?`<button class="cap" data-k="${L}" tabindex="-1" aria-label="${L}, hold for ${keyName(KEYMAP[L])}"><b>${L}</b><i>${keyName(KEYMAP[L])}</i></button>`
+  :/^[1-5]$/.test(L)
+  ?`<button class="cap${L==='1'?' lock':''}" data-k="${L}" tabindex="-1" aria-label="${L}, ${SCALES[L-1].n} scale"><b>${L}</b><i>${SCALES[L-1].ab}</i></button>`
+  :L in ARPS
+  ?`<button class="cap" data-k="${L}" tabindex="-1" aria-label="${L}, play held notes ${ARPS[L][0]}"><b>${L}</b><i>${ARPS[L][1]}</i></button>`
+  :/^[6-9]$/.test(L)
+  ?`<button class="cap" data-k="${L}" tabindex="-1" aria-label="${L}, ${L-5} octave${L>6?'s':''}"><b>${L}</b><i>${L-5} oct</i></button>`
+  :L==='+'
+  ?`<button class="cap" data-k="+" tabindex="-1" aria-label="Plus: write the held keys' sequence into the acid line"><b>+</b><i>write</i></button>`
+  :L==='-'
+  ?`<button class="cap" data-k="-" tabindex="-1" aria-label="Minus: undo the last write"><b>−</b><i>undo</i></button>`
   :`<span class="cap off" data-k="${L}"><b>${L}</b></span>`;
-$('kb').insertAdjacentHTML('beforeend',['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map((r,j)=>`<div class="kr r${j}">${[...r].map(cap).join('')}</div>`).join('')
-  +`<div class="kr r3"><button class="cap sp" data-k="Space" tabindex="-1" aria-label="Space: play or stop, or lock the held keys"><b>space</b><i id="spv">play</i></button></div>`);
+$('kb').insertAdjacentHTML('beforeend',['1234567890-+','QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map((r,j)=>`<div class="kr ${j?'r'+(j-1):'rn'}">${[...r].map(cap).join('')}</div>`).join('')
+  +`<div class="kr r3"><button class="cap sp idle" data-k="Space" tabindex="-1" aria-label="Space: lock the held keys, or unlock"><b>space</b><i id="spv">lock</i></button></div>`);
 for(const el of $('kb').querySelectorAll('button.cap')){
   const L=el.dataset.k;
-  el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);press(L)};
+  el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);press(L);if(L==='Space')space()};
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>lift(L);
 }
-$('kb').querySelector('.sp').onclick=space;    // click, not pointerdown, so touch screens may start audio
-const letter=e=>e.code==='Space'?'Space':e.code.startsWith('Key')?e.code.slice(3):null;   // physical position, like the drawing
+const letter=e=>e.code==='Space'?'Space':e.code.startsWith('Key')?e.code.slice(3):e.code.startsWith('Digit')?e.code.slice(5):
+  e.code==='Equal'||e.code==='NumpadAdd'?'+':e.code==='Minus'||e.code==='NumpadSubtract'?'-':null;   // physical position, like the drawing
+const typing=e=>!!(e.target.closest&&e.target.closest('input,textarea'));   // letters typed into the chat box are words, not notes
 addEventListener('keydown',e=>{
+  if(typing(e))return;
   const L=letter(e);if(!L||(L!=='Space'&&(e.ctrlKey||e.metaKey||e.altKey)))return;
   e.preventDefault();if(e.repeat)return;
   press(L);if(L==='Space')space();
 });
-addEventListener('keyup',e=>{const L=letter(e);if(L){if(L==='Space')e.preventDefault();lift(L)}});
+addEventListener('keyup',e=>{const L=letter(e);if(L){if(L==='Space'&&!typing(e))e.preventDefault();lift(L)}});
 addEventListener('blur',()=>{held.length=0;settle()});   // alt-tab while holding must not leave the song stuck in another key
+
+/* ---------- vocoder: a talking robot ----------
+   Words typed in the chat box are sung one syllable per eighth note, from a bar line, looping in whole bars, on the
+   song's note an octave above the bass (the held keys move it). Formant synthesis: two buzzing saws through three
+   resonant band-passes tuned to each vowel's formants, the way a mouth shapes a voice, plus band-passed noise for
+   s, sh, f, t, k. Spelling to sound is a few rules and a short word list, so it is a robot, not a newsreader. */
+const VOW={iy:[270,2290,3010],ih:[390,1990,2550],eh:[530,1840,2480],ae:[660,1720,2410],aa:[730,1090,2440],ao:[570,840,2410],
+  uh:[440,1020,2240],uw:[300,870,2240],ah:[640,1190,2390],er:[490,1350,1690],ow:[500,900,2400]};   // F1 F2 F3, Hz
+const GLIDE={ey:['eh','iy'],ay:['aa','iy'],aw:['aa','uw'],oy:['ao','iy'],ow:['ow','uw']};          // vowels that move
+const CON={   // p: a stop, then a burst at p Hz; f: hiss at f Hz; m: hummed formants; v: voiced; a: loudness
+  b:{p:1500,v:1},d:{p:3500,v:1},g:{p:2200,v:1},p:{p:1200},t:{p:4500},k:{p:2500},ch:{p:2800,f:2800},j:{p:2800,f:2800,v:1},
+  s:{f:6500},z:{f:6000,v:1},sh:{f:2800},zh:{f:2800,v:1},f:{f:5000,q:.7,a:.35},v:{f:4500,v:1,a:.3},
+  th:{f:5500,q:.7,a:.3},dh:{f:5000,v:1,a:.25},h:{f:1500,q:.5,a:.35},
+  m:{m:[280,1000,2200]},n:{m:[280,1500,2500]},ng:{m:[280,2100,2700]},
+  l:{m:[360,1300,2600],a:.8},r:{m:[310,1060,1380],a:.8},w:{m:[290,610,2150],a:.8},y:{m:[260,2070,3020],a:.8}};
+const LEX={the:'dh ah',a:'ah',an:'ae n',and:'ae n d',are:'aa r',you:'y uw',your:'y ao r',i:'ay',is:'ih z',it:'ih t',was:'w ah z',
+  to:'t uw',too:'t uw',two:'t uw',do:'d uw',of:'ah v',one:'w ah n',love:'l ah v',have:'h ae v',give:'g ih v',live:'l ih v',
+  come:'k ah m',some:'s ah m',done:'d ah n',gone:'g ao n',were:'w er',there:'dh eh r',their:'dh eh r',where:'w eh r',here:'h iy r',
+  what:'w ah t',who:'h uw',we:'w iy',me:'m iy',my:'m ay',be:'b iy',he:'h iy',she:'sh iy',no:'n ow',go:'g ow',so:'s ow',
+  now:'n aw',how:'h aw',wow:'w aw',said:'s eh d',does:'d ah z',been:'b ih n',eye:'ay',oh:'ow',yeah:'y eh',all:'ao l',
+  call:'k ao l',talk:'t ao k',walk:'w ao k',know:'n ow',through:'th r uw',should:'sh uh d',would:'w uh d',could:'k uh d',
+  put:'p uh t',good:'g uh d',look:'l uh k',want:'w aa n t',world:'w er l d',this:'dh ih s',that:'dh ae t',they:'dh ey',
+  them:'dh eh m',then:'dh eh n',than:'dh ae n',these:'dh iy z',those:'dh ow z',with:'w ih dh',night:'n ay t',light:'l ay t',
+  right:'r ay t',music:'m y uw|z ih k',people:'p iy|p ah l',body:'b aa|d iy',only:'ow n|l iy',every:'eh v|r iy',
+  baby:'b ey|b iy',again:'ah|g eh n',together:'t uw|g eh|dh er',forever:'f ao r|eh|v er',computer:'k ah m|p y uw|t er',
+  machine:'m ah|sh iy n',human:'h y uw|m ah n',future:'f y uw|ch er',robot:'r ow|b aa t',robots:'r ow|b aa t s',
+  techno:'t eh k|n ow',acid:'ae|s ih d',hello:'h eh|l ow',dance:'d ae n s',move:'m uw v',feel:'f iy l'};
+const VG=['eau','ee','ea','oo','ou','ow','ai','ay','oi','oy','au','aw','ie','ei','ey','oa','ue','ew','ui','oe'];
+const CG=['tch','sh','ch','th','ph','ng','ck','wh','qu','gh','dg'];
+const ONSET=new Set(['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','sc','sk','sl','sm','sn','sp','st','sw','tr','tw']);
+const VOICED=new Set(['b','d','g','v','z','zh','j','dh','m','n','ng','l','r','w','y']);
+function sounds(word){   // one word to syllables [{on:[consonants], v:vowel, co:[consonants]}], by rough English spelling rules
+  if(LEX[word])return LEX[word].split('|').map(x=>{const p=x.split(' '),i=p.findIndex(q=>q in VOW||q in GLIDE);return{on:p.slice(0,i),v:p[i],co:p.slice(i+1)}});
+  const V='aeiou',T=[],oneS=/[^s]s$/.test(word);
+  if(/ge$/.test(word)&&word.length>2)word=word.slice(0,-2)+'dge';   // a final ge is soft: age, huge, strange
+  for(let i=0;i<word.length;){
+    let g=VG.find(d=>word.startsWith(d,i)&&!(/[wy]$/.test(d)&&V.includes(word[i+d.length]||'-')));
+    if(g){T.push({v:g});i+=g.length;continue}
+    if(V.includes(word[i])||word[i]==='y'&&i>0&&!V.includes(word[i+1]||'-')){T.push({v:word[i]});i++;continue}
+    g=CG.find(d=>word.startsWith(d,i))||word[i];T.push({c:g});i+=g.length;
+  }
+  const n=T.length,vowels=T.filter(x=>x.v).length;
+  if(n>2&&T[n-1].v==='e'&&T[n-2].c&&T[n-2].c!=='l'&&vowels>1){T.pop();if(T[n-2].c==='c')T[n-2]={c:'s'};for(let i=T.length-1;i>=0;i--)if(T[i].v){T[i].long=1;break}}   // silent e: the vowel before says its name
+  else if(n>2&&T[n-1].v==='e'&&T[n-2].c==='l'&&T[n-3].c)T.splice(n-2,2,{v:'@'},{c:'l'});   // -le: "tle" is t-uhl
+  const vi=T.map((x,i)=>x.v?i:-1).filter(i=>i>=0);
+  if(!vi.length)return[{on:[],v:'ah',co:T.map(x=>x.c)}];
+  const S=vi.map(i=>({on:[],v:T[i],co:[]}));
+  for(let i=0;i<vi[0];i++)S[0].on.push(T[i].c);
+  for(let i=vi[vi.length-1]+1;i<T.length;i++)S[S.length-1].co.push(T[i].c);
+  for(let k=0;k+1<vi.length;k++){   // the consonants between two vowels: one starts the next syllable, or a cluster that can
+    const mid=T.slice(vi[k]+1,vi[k+1]).map(x=>x.c);let cut=mid.length?mid.length-1:0;
+    if(mid.length>1&&ONSET.has(mid.slice(-2).join('')))cut=mid.length-2;
+    S[k].co=mid.slice(0,cut);S[k+1].on=mid.slice(cut);
+    if(S[k].co.length&&S[k].co[S[k].co.length-1]===S[k+1].on[0]){S[k].co.pop();S[k].shut=1}   // "tt": one t, the vowel stays short
+  }
+  const out=S.map((x,k)=>{
+    const g=x.v.v,last=k===S.length-1,open=(!x.co.length&&!x.shut)||x.v.long,r=x.co[0]==='r',nx=x.co[0];
+    let v={ee:'iy',ea:'iy',ie:last&&!x.co.length?'ay':'iy',ei:'ey',ey:'ey',ai:'ey',ay:'ey',oo:'uw',ou:'aw',ow:last&&!x.co.length?'ow':'aw',
+      oi:'oy',oy:'oy',au:'ao',aw:'ao',oa:'ow',oe:'ow',eau:'ow',ue:'uw',ew:'uw',ui:'uw','@':'ah'}[g];
+    if(!v)v={a:nx==='l'&&/^[lk]/.test(x.co[1]||'')?'ao':r?'aa':open?'ey':'ae',e:r?'er':open?'iy':'eh',
+      i:nx==='gh'?'ay':r?'er':open?'ay':'ih',o:r?'ao':open?'ow':'aa',u:r?'er':open?'uw':'ah',
+      y:S.length===1?'ay':last?'iy':'ih'}[g]||'ah';
+    return {on:x.on,v,co:v==='er'&&r?x.co.slice(1):x.co,g};
+  });
+  const sound=(c,next)=>c==='c'?(/^[eiy]/.test(next||'')?['s']:['k']):c==='x'?['k','s']:c==='qu'?['k','w']:c==='q'||c==='ck'?['k']:
+    c==='ph'?['f']:c==='wh'?['w']:c==='gh'?[]:c==='tch'?['ch']:c==='dg'?['j']:[c];
+  out.forEach((x,k)=>{
+    const nx=out[k+1]?out[k+1].on[0]||out[k+1].g:'',once=(c,i,a)=>c!==a[i-1];   // letters, so c before e, i, y is s; "ss" is one s
+    x.on=x.on.flatMap((c,i)=>sound(c,x.on[i+1]||x.g)).filter(once);
+    x.co=x.co.flatMap((c,i)=>sound(c,x.co[i+1]||nx)).filter(once);
+  });
+  const L=out[out.length-1];   // a final s after a voiced sound is a z: "dogs", "bees"
+  if(oneS&&L.co[L.co.length-1]==='s'){const b=L.co.length>1?L.co[L.co.length-2]:L.v;if(VOICED.has(b)||b in VOW||b in GLIDE)L.co[L.co.length-1]='z'}
+  return out;
+}
+function lyric(text){   // a line as eighth-note slots, each a syllable {on, v, co, w: word index} or null (a rest), padded to whole bars
+  const slots=[],words=[];
+  for(const m of text.matchAll(/[a-z']+|[.,!?;:]/gi)){
+    if(!/[a-z]/i.test(m[0])){if(slots.length&&slots[slots.length-1])slots.push(null);continue}   // punctuation: a breath
+    const syl=sounds(m[0].toLowerCase().replace(/'/g,''));if(!syl.length)continue;
+    const w=words.length;words.push(m[0]);for(const x of syl)slots.push({...x,w});
+  }
+  if(!words.length)return null;
+  while(slots.length%8)slots.push(null);
+  return {words,slots,bars:slots.length/8};
+}
+const VL=.9,NL=.5;   // voice and hiss levels
+function initVox(){
+  const X=N.vx={},sum=G(1);X.vg=G(0);
+  for(const dt of [-8,8]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=ROOT*4;o.detune.value=dt;N.tb.connect(o.detune);o.connect(X.vg);o.start()}
+  X.f=[[500,6,1],[1500,9,.7],[2500,12,.45]].map(([f,q,g])=>{const b=F('bandpass',f,q);chain(X.vg,b,G(g),sum);return b});
+  const ns=ac.createBufferSource();ns.buffer=N.noise;ns.loop=true;ns.start();X.ng=G(0);X.nf=F('bandpass',5000,2);chain(ns,X.ng,X.nf,sum);
+  X.out=G(2.2);chain(sum,F('highpass',110),X.out,N.master);
+  const rv=G(.3);X.out.connect(rv);rv.connect(N.vSend);const dl=G(.2);X.out.connect(dl);dl.connect(N.dSend);
+}
+function speak(s,t,dur){   // one syllable from t, lasting most of dur: consonants, the vowel (gliding if it moves), consonants
+  const X=N.vx,seg=[];
+  const con=c=>{const C=CON[c];if(!C)return;
+    if(C.m)seg.push([.06,{F:C.m,v:C.a||.6,n:0}]);
+    else if(C.p){seg.push([.03,{v:C.v?.12:0,n:0}]);seg.push([C.f?.06:.025,{v:C.v?.45:0,n:.8,nf:C.f||C.p,q:C.f?2:1.2}])}
+    else seg.push([.07,{v:C.v?.35:0,n:C.a||.6,nf:C.f,q:C.q||2}]);};
+  for(const c of s.on)con(c);
+  const [v1,v2]=GLIDE[s.v]||[s.v,null],vi=seg.length;seg.push([0,{F:VOW[v1]||VOW.ah,v:1,n:0}]);
+  for(const c of s.co)con(c);
+  const cl=seg.reduce((a,x)=>a+x[0],0),k=cl?Math.min(1,dur*.5/cl):1;   // consonants never take more than half the note
+  for(const x of seg)x[0]*=k;
+  seg[vi][0]=Math.max(.03,dur*.86-cl*k);
+  let at=t;
+  for(let j=0;j<seg.length;j++){const [d,o]=seg[j];
+    if(o.F)o.F.forEach((f,m)=>X.f[m].frequency.setTargetAtTime(f,at,.012));
+    X.vg.gain.setTargetAtTime(o.v*VL,at,.006);X.ng.gain.setTargetAtTime(o.n*NL,at,.004);
+    if(o.nf){X.nf.frequency.setValueAtTime(o.nf,at);X.nf.Q.setValueAtTime(o.q,at)}
+    if(j===vi&&v2)VOW[v2].forEach((f,m)=>X.f[m].frequency.setTargetAtTime(f,at+d*.45,d*.2));
+    at+=d;
+  }
+  X.vg.gain.setTargetAtTime(0,at,.01);X.ng.gain.setTargetAtTime(0,at,.006);
+}
+/* ---------- neural voice through a vocoder ----------
+   Each line is spoken once by Kokoro, a small neural text-to-speech model (kokoro-js, Apache 2.0), in a Web Worker so it
+   never stalls the clock. Its speech is not heard as it is: it plays a 24-band channel vocoder. Each band measures how loud
+   the speech is there and opens the same band of the carrier, the synth: saws on the song's note (the held keys move it,
+   like the bass), a fifth above and an octave below, with a little noise for s and t. So the words come out as the synth,
+   in key. The model (92 MB) downloads the first time the vocoder box gets the cursor, then loads from the browser's cache.
+   If it can't load (offline, too old a browser), the formant robot above sings instead. */
+const KOKORO='https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js',VOICE='af_heart';   // other voices: am_michael, bm_george, bf_emma...
+let tts=null,ttsState='off',ttsPct=0,ttsReady=null,ttsN=0;   // ttsState: off, loading, ready, failed
+const clips=new Map(),ttsWait=new Map();   // line text -> its spoken clip (each line is spoken once, then reused); request id -> callbacks
+function ttsLoad(){
+  if(ttsState!=='off')return;
+  ttsState='loading';let ok,no;ttsReady=new Promise((a,b)=>{ok=a;no=b});ttsReady.catch(()=>{});
+  const fail=()=>{ttsState='failed';no();for(const w of ttsWait.values())w.no();ttsWait.clear();voxStatus()};
+  const src=`import {KokoroTTS} from '${KOKORO}';
+let m=null;
+self.onmessage=async({data:q})=>{
+  try{
+    if(q.t==='load'){m=await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'wasm',
+      progress_callback:p=>{if(p.status==='progress'&&p.total>1e6)self.postMessage({t:'pct',p:p.loaded/p.total})}});self.postMessage({t:'ready'})}
+    else{const a=await m.generate(q.text,{voice:q.voice});self.postMessage({t:'clip',id:q.id,pcm:a.audio,sr:a.sampling_rate},[a.audio.buffer])}
+  }catch(e){self.postMessage({t:'err',id:q.id,msg:String(e&&e.message||e)})}
+};`;
+  try{tts=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})),{type:'module'})}catch(e){fail();return}
+  tts.onmessage=({data:m})=>{
+    if(m.t==='pct'){const p=Math.round(m.p*100);if(p!==ttsPct){ttsPct=p;voxStatus()}}
+    else if(m.t==='ready'){ttsState='ready';ok();voxStatus()}
+    else if(m.id==null)fail();   // the model itself would not load
+    else{const w=ttsWait.get(m.id);ttsWait.delete(m.id);if(w)m.t==='clip'?w.ok(m):w.no()}
+  };
+  tts.onerror=fail;tts.postMessage({t:'load'});voxStatus();
+}
+let ttsChain=Promise.resolve();
+function clip(text){   // the line spoken, trimmed and levelled; asked one at a time so each comes back as soon as it can
+  if(!clips.has(text)){
+    ttsLoad();
+    const p=ttsChain=ttsChain.catch(()=>{}).then(()=>ttsReady).then(()=>new Promise((ok,no)=>{const id=++ttsN;ttsWait.set(id,{ok,no});tts.postMessage({t:'say',id,text,voice:VOICE})})).then(trim);
+    p.catch(()=>clips.delete(text));clips.set(text,p);
+  }
+  return clips.get(text);
+}
+function trim({pcm,sr}){   // cut the silence the model leaves around a line and set its level, so every line drives the vocoder alike
+  const fr=Math.round(sr*.01),n=Math.floor(pcm.length/fr),r=new Float32Array(n);let pk=0;
+  for(let i=0;i<n;i++){let s=0;for(let j=i*fr;j<(i+1)*fr;j++)s+=pcm[j]*pcm[j];r[i]=Math.sqrt(s/fr);pk=Math.max(pk,r[i])}
+  let a=0,z=n-1;while(a<z&&r[a]<pk*.03)a++;while(z>a&&r[z]<pk*.03)z--;
+  const x=pcm.slice(Math.max(0,a-2)*fr,Math.min(n,z+4)*fr);let s=0,top=0;for(const v of x){s+=v*v;top=Math.max(top,Math.abs(v))}
+  const k=Math.min(.075/Math.sqrt(s/x.length||1),.95/(top||1));for(let i=0;i<x.length;i++)x[i]*=k;
+  return {pcm:x,sr,dur:x.length/sr};
+}
+// Per-band gain that makes the vocoder's tone match the speech's own, octave by octave (measured with the carrier on G3).
+const VEQ=[[120,19.5],[250,17],[500,25.5],[1000,29],[2000,31],[4000,32.5],[7200,36]],VXL=1.2;   // dB; VXL = vocoder level
+const veq=f=>{for(let i=0;i<VEQ.length-1;i++){const [f0,d0]=VEQ[i],[f1,d1]=VEQ[i+1];if(f<=f1)return d0+(d1-d0)*Math.max(0,Math.log(f/f0)/Math.log(f1/f0))}return VEQ[VEQ.length-1][1]};
+let VC=null,vsrc=null;   // the vocoder (built the first time it sings); the clip playing through it
+function vocoder(){
+  if(VC)return VC;
+  const mod=G(1),car=G(1),out=G(VXL),abs=new Float32Array(1025).map((_,i)=>Math.abs(i/512-1));
+  for(let k=0;k<24;k++){   // 24 bands, 120 Hz to 7.2 kHz, a quarter octave apart
+    const f=120*Math.pow(60,k/23),rect=ac.createWaveShaper(),env=F('lowpass',45,.5),vca=G(0);rect.curve=abs;
+    chain(mod,F('bandpass',f,4),F('bandpass',f,4),rect,env);env.connect(vca.gain);   // how loud the speech is in this band...
+    chain(car,F('bandpass',f,4),F('bandpass',f,4),vca,G(10**(veq(f)/20)),out);    // ...opens the synth's same band that much
+  }
+  chain(mod,F('highpass',7000,.7),G(.3),out);   // the speech's own hiss on top, so s, t and f stay crisp
+  for(const [r,dt,g] of [[1,-7,.5],[1,7,.5],[1.5,0,.3],[.5,0,.35]]){   // the carrier: the note twice, slightly apart, its fifth, an octave down
+    const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=ROOT*4*r;o.detune.value=dt;N.tb.connect(o.detune);chain(o,G(g),car);o.start()}
+  const ns=ac.createBufferSource();ns.buffer=N.noise;ns.loop=true;chain(ns,G(.06),car);ns.start();
+  chain(out,F('highpass',90),N.master);const rv=G(.25);out.connect(rv);rv.connect(N.vSend);const dl=G(.18);out.connect(dl);dl.connect(N.dSend);
+  return VC={mod,car,out};
+}
+function hush(at){   // stop the clip playing through the vocoder, quickly but without a click
+  if(!vsrc||!ac)return;const {src,g}=vsrc;vsrc=null;at=Math.max(at,ac.currentTime);
+  g.gain.setTargetAtTime(0,at,.015);try{src.stop(at+.12)}catch(e){}
+}
+function say(c,t,rate){   // clip c through the vocoder from time t, rate times faster than spoken
+  const V=vocoder();hush(t);
+  if(!c.buf){c.buf=ac.createBuffer(1,c.pcm.length,c.sr);c.buf.copyToChannel(c.pcm,0)}
+  const src=ac.createBufferSource(),g=G(1);src.buffer=c.buf;src.playbackRate.value=rate;chain(src,g,V.mod);src.start(t);vsrc={src,g};
+}
+// A line starts on a bar line and loops in whole bars at the song's tempo. One that runs a little over is sped up to fit
+// (up to 15%); a breath is left before each repeat.
+const fit=c=>{const bar=240/bpm*.97,n=Math.max(1,Math.ceil(c.dur/bar-.15));return {n,rate:Math.max(1,c.dur/(n*bar))}};
+
+let vox=null,vbar=0,lastSing=-9,voxQ=[],voxW=-2;
+function sing(i,t,sd){   // called by the clock on every step
+  if(t-lastSing>sd*2.5){vbar=0;if(vox)vox.start=null}   // playback (re)started: the line starts again from its top (swing can stretch a step to 1.5)
+  lastSing=t;if(i===0)vbar++;
+  if(!vox||!N.vx)return;
+  if('clip' in vox){   // the neural voice: vox.start is the bar it next starts on
+    if(i||!vox.clip)return;                              // only on bar lines, and only once the model has spoken it
+    if(vox.start==null)vox.start=vbar;
+    if(vbar<vox.start)return;
+    const c=vox.clip,{n,rate}=fit(c),D=c.dur/rate;say(c,t,rate);vox.start=vbar+n;
+    if(n!==vox.bars){vox.bars=n;voxStatus()}
+    const S=vox.slots.filter(Boolean);   // light each word as it comes: its share of the line is its share of the syllables
+    S.forEach((s,j)=>{if(!j||S[j-1].w!==s.w)voxQ.push({t:t+D*j/S.length,w:s.w})});voxQ.push({t:t+D,w:-1});
+    return;
+  }
+  if(vox.start==null)vox.start=i===0?vbar:vbar+1;      // a new line waits for the next bar line
+  if(vbar<vox.start||i%2)return;
+  const s=vox.slots[((vbar-vox.start)%vox.bars)*8+i/2];
+  if(s)speak(s,t,sd*2);
+  voxQ.push({t,w:s?s.w:-1});
+}
+function showVox(){   // light the word being sung
+  if(!playing&&vsrc)hush(0);   // stopped: the line stops with the music
+  let w=-1;
+  if(playing&&ac){const now=ac.currentTime;while(voxQ.length>1&&voxQ[1].t<=now)voxQ.shift();if(voxQ[0]&&voxQ[0].t<=now)w=voxQ[0].w}
+  if(w===voxW)return;voxW=w;
+  for(const el of $('log').querySelectorAll('.msg.on .w'))el.classList.toggle('now',+el.dataset.w===w);
+}
+const VOXLOG=[];let voxI=-1;
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function chatUI(){
+  $('log').innerHTML=VOXLOG.map((m,i)=>{const on=i===voxI,w=!!vpend&&vpend.L===m;
+    return `<button class="msg${on?' on':''}${w?' wait':''}" data-i="${i}" title="${w?'being spoken: it comes in on the bar line after it is ready':on?'looping: click to silence it':'click to loop this line'}">${m.words.map((w,j)=>`<span class="w" data-w="${j}">${esc(w)}</span>`).join(' ')}</button>`}).join('');
+  voxStatus();$('log').scrollTop=1e6;voxW=-2;
+}
+function voxStatus(){
+  $('voxv').textContent=ttsState==='loading'&&(vpend||!vox)?`loading the voice ${ttsPct}%`:vpend?'speaking it…':!vox?'silent'
+    :`looping, ${vox.bars} bar${vox.bars>1?'s':''}`+('clip' in vox?'':' (robot)');
+}
+let vpend=null;   // a line the neural voice is still speaking; the line before it keeps looping until it is ready
+function voice(i){   // loop line i from the next bar line, or -1 for silence
+  vpend=null;
+  if(i<0){
+    voxI=-1;voxQ=[];hush(0);vox=null;
+    if(N.vx){const now=ac.currentTime;for(const g of [N.vx.vg.gain,N.vx.ng.gain]){g.cancelScheduledValues(now);g.setTargetAtTime(0,now,.01)}}
+    chatUI();return;
+  }
+  const L=VOXLOG[i],v={...L,start:null,L};
+  const go=()=>{voxI=VOXLOG.indexOf(L);vox=v;voxQ=[];if(vpend===v)vpend=null;chatUI()};   // the old line plays on until v's first bar line
+  if(ttsState==='failed'){go();return}   // no neural voice: the robot sings it
+  v.clip=null;vpend=v;chatUI();
+  clip(L.text).then(c=>{v.clip=c;v.bars=fit(c).n;if(vpend===v)go()},()=>{delete v.clip;if(vpend===v)go()});   // failed: the robot sings it
+}
+$('sayf').onsubmit=e=>{
+  e.preventDefault();const tx=$('say').value.trim(),l=tx&&lyric(tx);if(!l)return;
+  VOXLOG.push({text:tx,...l});if(VOXLOG.length>20)VOXLOG.shift();$('say').value='';voice(VOXLOG.length-1);
+};
+$('say').onkeydown=e=>{if(e.key==='Escape')$('say').blur()};   // back to playing the keyboard
+$('say').addEventListener('focus',ttsLoad);   // start fetching the neural voice as soon as someone means to type
+$('log').onclick=e=>{const b=e.target.closest('.msg');if(b)voice(+b.dataset.i===voxI?-1:+b.dataset.i)};
 
 /* ---------- sequence bar: drag the big graph up into the white bar to chain it; the chain plays on repeat, one bar per graph ---------- */
 // A tile is {id, s}, s = scene index. Tiles point at scenes, so editing a scene changes every tile of its colour.
@@ -535,22 +1170,28 @@ function drawSong(q){
   }
 }
 const tileOf=el=>song.find(t=>t.id===+el.closest('.it').dataset.id);
+const LOOP='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-2a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v2a4 4 0 0 1-4 4H4"/></svg>';
 function renderSong(fresh){
   if(!song.length)solo=false;
+  if(loopT&&!song.includes(loopT))loopT=null;   // the looped tile was removed: the loop ends with it
   const box=$('song'),n=song.length;
   box.innerHTML=song.map((t,i)=>{const sc=SCENES[t.s];return `<div class="it${t===fresh?' new':''}" data-id="${t.id}">`
-      +`<button class="tile" style="--c:${sc.bg}" aria-label="${sc.name}, bar ${i+1} of ${n}" title="click to edit · drag to move · drag off the bar to remove"><canvas></canvas><span>${sc.name}</span></button>`
+      +`<button class="tile" style="--c:${sc.bg}" aria-label="${sc.name}, bar ${i+1} of ${n}" title="click to edit · double-click to loop it · drag to move · drag off the bar to remove"><canvas></canvas><span>${sc.name}</span><i class="lp" aria-hidden="true">${LOOP}</i></button>`
       +`<button class="plus" data-at="${i+1}" aria-label="Add the graph you are editing after bar ${i+1}">+</button></div>`}).join('')
     +(n?'':'<button class="plus empty" data-at="0" aria-label="Add the graph you are editing">+</button><p class="hint empty">Drag the graph up here, as many times as you like. The sequence plays on repeat.</p>');
   for(const el of box.querySelectorAll('.it')){const t=tileOf(el);t.cv=el.querySelector('canvas');t.g=t.cv.getContext('2d')}
-  if(fresh){const r=fresh.cv.getBoundingClientRect(),bx=box.getBoundingClientRect();if(r.right>bx.right-34)box.scrollLeft+=r.right-bx.right+40}
-  songUI();
+  $('arr').classList.toggle('none',!n);
+  if(fresh){const r=fresh.cv.getBoundingClientRect(),ar=$('arr'),bx=ar.getBoundingClientRect();if(r.right>bx.right-34)ar.scrollLeft+=r.right-bx.right+40}
+  renderLane();songUI();
   if(n)drawSong(cursor());   // paint now so a new tile never shows a blank frame
 }
 function songUI(){
-  for(const el of $('song').querySelectorAll('.it[data-id]'))el.firstElementChild.classList.toggle('ed',SCENES[tileOf(el).s]===scene);
+  for(const el of $('song').querySelectorAll('.it[data-id]')){const b=el.firstElementChild,t=tileOf(el);
+    b.classList.toggle('ed',SCENES[t.s]===scene);b.classList.toggle('looped',t===loopT);b.setAttribute('aria-pressed',t===loopT)}
+  $('song').classList.toggle('focus',!!loopT&&!solo);
   const so=$('solo');so.hidden=!song.length;so.textContent='loop '+scene.name;so.setAttribute('aria-pressed',solo);
   $('song').classList.toggle('off',solo);
+  laneUI();
 }
 
 // drag: the big graph or a tile. Past a few pixels a small copy follows the pointer, and over the bar a gap opens where it will land.
@@ -568,20 +1209,22 @@ function hover(x,y){
   gh.style.transform=`translate(${x-drag.ox}px,${y-drag.oy}px) rotate(-3deg)`;
   const near=y<$('songbar').getBoundingClientRect().bottom+48;
   gh.classList.toggle('out',!near&&!!drag.tile);   // a tile held away from the bar will be removed
-  if(!near){if(drag.at>=0){sl.remove();drag.at=-1}return}
-  const r=box.getBoundingClientRect();
-  if(x>r.right-40)box.scrollLeft+=16;else if(x<r.left+40)box.scrollLeft-=16;
+  if(!near){if(drag.at>=0){sl.remove();drag.at=-1}renderLane(pv());return}
+  const ar=$('arr'),r=ar.getBoundingClientRect();
+  if(x>r.right-40)ar.scrollLeft+=16;else if(x<r.left+40)ar.scrollLeft-=16;
   const its=[...box.querySelectorAll('.it:not(.lifted):not(.slot)')];
   let at=its.length;
   for(let k=0;k<its.length;k++){const c=its[k].firstElementChild.getBoundingClientRect();if(x<c.left+c.width/2){at=k;break}}
   if(at!==drag.at){box.insertBefore(sl,its[at]||box.querySelector('.empty'));drag.at=at}
+  renderLane(pv());   // the long sounds show where they will be if it lands here
 }
 function drop(ok){
   const {tile,s,at,gh,sl}=drag;drag=null;
   gh.remove();sl.remove();document.body.classList.remove('dragging');
   if(tile){noClick=true;setTimeout(()=>noClick=false)}   // the pointerup that ends a drag is not a click on the tile
   if(!ok){renderSong();return}
-  if(at<0){if(tile)song=song.filter(t=>t!==tile);renderSong();return}   // let go away from the bar: a tile is removed, the graph is just dropped
+  if(at<0){if(tile){setSpans(shifted(spans,'del',song.indexOf(tile)));song=song.filter(t=>t!==tile)}renderSong();return}   // let go away from the bar: a tile is removed, the graph is just dropped
+  if(!tile)setSpans(shifted(spans,'ins',at));   // a new bar: the long sounds after it move along (a moved tile slides under them)
   const t=tile||{id:++uid,s};song=song.filter(x=>x!==t);song.splice(at,0,t);renderSong(tile?null:t);
 }
 cv.addEventListener('pointerdown',e=>{
@@ -596,13 +1239,15 @@ $('song').addEventListener('pointerdown',e=>{
   pend={id:e.pointerId,x:e.clientX,y:e.clientY,s:t.s,tile:t,el:el.parentElement,ox:e.clientX-r.left,oy:Math.min(e.clientY-r.top,MH)};
   try{el.setPointerCapture(e.pointerId)}catch{}
 });
+const moved=e=>Math.hypot(e.clientX-pend.x,e.clientY-pend.y)>(pend.tile?5:10);
 addEventListener('pointermove',e=>{
   if(!pend||e.pointerId!==pend.id)return;
-  if(!drag&&Math.hypot(e.clientX-pend.x,e.clientY-pend.y)>(pend.tile?5:10))liftTile();
+  if(!drag&&moved(e))liftTile();
   if(drag)hover(e.clientX,e.clientY);
 });
 addEventListener('pointerup',e=>{
   if(!pend||e.pointerId!==pend.id)return;
+  if(!drag&&moved(e)){liftTile();hover(e.clientX,e.clientY)}   // a flick can arrive with no moves in between: still a drag, never a tap
   const p=pend;pend=null;
   if(drag)drop(true);else if(p.tap)p.tap();
 });
@@ -611,24 +1256,286 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&drag){pend=null;drop(false)}
 addEventListener('blur',()=>{if(drag){pend=null;drop(false)}});
 $('song').addEventListener('click',e=>{
   const p=e.target.closest('button.plus');
-  if(p){const t={id:++uid,s:SCENES.indexOf(scene)};song.splice(+p.dataset.at,0,t);renderSong(t);$('song').querySelector(`[data-id="${t.id}"] .plus`).focus();return}
+  if(p){const t={id:++uid,s:SCENES.indexOf(scene)};setSpans(shifted(spans,'ins',+p.dataset.at));song.splice(+p.dataset.at,0,t);renderSong(t);$('song').querySelector(`[data-id="${t.id}"] .plus`).focus();return}
   const el=e.target.closest('.tile');if(el&&!noClick)setScene(SCENES[tileOf(el).s]);
+});
+$('song').addEventListener('dblclick',e=>{   // double-click a tile: loop it (from the next bar) so you can focus on it; again to let go
+  const el=e.target.closest('.tile');if(!el||noClick)return;
+  const t=tileOf(el);loopT=loopT===t?null:t;if(loopT)solo=false;songUI();
 });
 $('song').addEventListener('keydown',e=>{   // keyboard: Delete removes a tile, Shift+arrows move it
   const el=e.target.closest('.tile');if(!el)return;
   const t=tileOf(el),i=song.indexOf(t);
   if(e.key==='Delete'||e.key==='Backspace'){
-    e.preventDefault();song.splice(i,1);renderSong();
+    e.preventDefault();setSpans(shifted(spans,'del',i));song.splice(i,1);renderSong();
     const ts=$('song').querySelectorAll('.tile');(ts[Math.min(i,ts.length-1)]||$('song').querySelector('.plus')).focus();
   }else if(e.shiftKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
     e.preventDefault();const j=i+(e.key==='ArrowLeft'?-1:1);if(j<0||j>=song.length)return;
     song.splice(i,1);song.splice(j,0,t);renderSong();$('song').querySelector(`[data-id="${t.id}"] .tile`).focus();
   }
 });
-$('song').addEventListener('wheel',e=>{const bx=e.currentTarget;if(bx.scrollWidth>bx.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){bx.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+$('arr').addEventListener('wheel',e=>{const bx=e.currentTarget;if(bx.scrollWidth>bx.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){bx.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 $('solo').onclick=()=>{solo=!solo;if(!solo){cur=null;qi=0}songUI()};   // back to the sequence: it starts from the top at the next bar
 
-renderSong();setScene(SCENES[0]);select('kick');draw();
+/* ---------- long sounds: a lane under the sequence for the sounds that lie over many bars ----------
+   Pads, drones, air, risers, falls and impacts: the parts of a techno track that are not a pattern on the grid but one
+   shape over several bars. Each is a span {id, k: its kind, a: its first bar (a place in the sequence), n: how many
+   bars}. Spans sit on bars, not on tiles: moving a tile slides it under them, while putting a bar in or taking one out
+   moves the spans after it along and stretches or shrinks the ones over it. On every bar line the clock calls longBar:
+   each span over that bar starts (or carries on) and gets that bar's share of its shape; one whose bars are over is let
+   go. Pad and drone are in key: they sit on N.tp, the root of the scene playing or the first key held. */
+const LONG={
+  pad:{n:4,about:'a minor-seventh chord swelling in, pumping with the kick, opening up over its bars'},
+  drone:{n:8,about:'root and fifth, low and dark, its filter slowly breathing'},
+  air:{n:8,about:'wind: noise drifting through a slow band-pass, deep in the room'},
+  riser:{n:2,about:'noise sweeping up, louder and louder, cut dead on the next bar'},
+  fall:{n:2,about:'noise sweeping down and away from the first beat'},
+  impact:{n:2,about:'a crash and a sub boom on the first beat, ringing out'}
+};
+// what each draws in the lane: how loud it is (riser and fall: how bright, too) over its span, p from 0 to 1, over n bars
+const SHAPE={
+  pad:(p,n)=>.72*(1-Math.exp(-p*n*2.2)),
+  drone:(p,n)=>(.42+.1*Math.sin(p*n*1.6+.6))*(1-Math.exp(-p*n*1.4)),
+  air:(p,n)=>(.3+.09*Math.sin(p*n*2.3+1.2)+.05*Math.sin(p*n*6.1))*(1-Math.exp(-p*n*1.2)),
+  riser:p=>.05+.9*p*p,
+  fall:p=>.05+.9*(1-p)**2,
+  impact:p=>.92*Math.exp(-5*p)
+};
+const LV={pad:.05,drone:.3,air:1,riser:.9,fall:.8,impact:.8};   // levels
+let spans=[],lsid=0,pSched=0,aud=null;
+const lv=new Map(),ring=new Set();   // span id -> its voice while it plays; every voice still sounding, so stop can hush them
+const padK=()=>{const s=seq();return s.length?KEYMAP[s[0]]:rootK};   // the note pad and drone sit on, semitones from G
+const keyed=x=>{N.tp.connect(x.detune);x.onended=()=>{try{N.tp.disconnect(x.detune)}catch(e){}};return x};
+const ramp=(a,t0,t1,v0,v1,exp)=>{a.setValueAtTime(v0,t0);exp?a.exponentialRampToValueAtTime(v1,t1):a.linearRampToValueAtTime(v1,t1)};
+function voiceOf(kind,t,D,s){   // one long sound from time t. D: one bar; s.n: its bars. v.seg(t0,t1,p0,p1) plays one bar of its shape
+  const o=G(0),k=G(1),src=[],S=s.n*D,v={rel:.5,seg(){}};   // sources -> o (its shape) -> k (1 until it is let go) -> out
+  const go=(x,off)=>{x.start(t,off);src.push(x);return x};
+  const noise=()=>{const x=ac.createBufferSource();x.buffer=N.noise;x.loop=true;return go(x,Math.random()*1.5)};
+  const out=(dest,rv,dl)=>{chain(o,k,dest);for(const [g,to] of [[rv,N.vSend],[dl,N.dSend]])if(g){const x=G(g);k.connect(x);x.connect(to)}};
+  const swell=(l,tc)=>{o.gain.setValueAtTime(0,t);o.gain.setTargetAtTime(l,t,tc)};
+  if(kind==='pad'){   // y = lp_c(Σ saw(196·2^((k+i)/12))), i = 0, 7, 10, 15, two saws each ±9 cents; c opens 500 -> 2000 Hz over the span
+    const f=F('lowpass',500,1.4);chain(go(osc('sine',.11)),G(160),f.frequency);
+    for(const i of [0,7,10,15])for(const dt of [-9,9]){const x=go(keyed(osc('sawtooth',ROOT*4*2**(i/12))));x.detune.value=dt;x.connect(f)}
+    chain(f,o);out(N.duck,.55,.18);swell(LV.pad,Math.min(D,S/4)/2.5);v.rel=.8;
+    v.seg=(t0,t1,p0,p1)=>ramp(f.frequency,t0,t1,500+1500*p0*p0,500+1500*p1*p1);
+  }else if(kind==='drone'){   // root, fifth and octave from G2 through a resonant lowpass that breathes, a little drive
+    const f=F('lowpass',160,6),sh=ac.createWaveShaper();sh.curve=curve(2.5);chain(go(osc('sine',.07)),G(110),f.frequency);
+    for(const [r,dt] of [[2,-6],[2,6],[3,0],[4,-4]]){const x=go(keyed(osc('sawtooth',ROOT*r)));x.detune.value=dt;x.connect(f)}
+    chain(f,G(.35),sh,o);out(N.duck,.35,0);swell(LV.drone,Math.min(2*D,S/3)/3);v.rel=.6;
+    v.seg=(t0,t1,p0,p1)=>ramp(f.frequency,t0,t1,160+340*p0,160+340*p1);
+  }else if(kind==='air'){   // noise through a band-pass drifting at 0.09 Hz, its loudness wavering at 0.27 Hz, mostly reverb
+    const bp=F('bandpass',700,1.2),am=G(.7);chain(go(osc('sine',.09)),G(380),bp.frequency);chain(go(osc('sine',.27)),G(.3),am.gain);
+    chain(noise(),bp,F('lowpass',2800),am,o);out(N.master,.9,0);swell(LV.air,Math.min(2*D,S/3)/3);v.rel=1.2;
+    v.seg=(t0,t1,p0,p1)=>ramp(bp.frequency,t0,t1,600+500*p0,600+500*p1);
+  }else if(kind==='riser'){   // y = (0.04 + 0.96p²) · bp_{300·32^p}(hp_{150·2^(4.5p)}(noise)), with a saw climbing two octaves
+    const hp=F('highpass',150,.7),bp=F('bandpass',300,1.4),x=go(keyed(osc('sawtooth',ROOT*4))),g=p=>LV.riser*(.04+.96*p*p);
+    chain(noise(),hp,bp,o);chain(x,F('lowpass',2400),G(.08),o);out(N.master,.35,.15);v.rel=.01;
+    v.seg=(t0,t1,p0,p1)=>{ramp(o.gain,t0,t1,g(p0),g(p1));ramp(bp.frequency,t0,t1,300*2**(5*p0),300*2**(5*p1),1);
+      ramp(hp.frequency,t0,t1,150*2**(4.5*p0),150*2**(4.5*p1),1);ramp(x.detune,t0,t1,2400*p0,2400*p1)};
+  }else if(kind==='fall'){   // y = (1 − p)^1.7 · bp_{7000·2^(−5p)}(noise), with a saw falling two octaves
+    const bp=F('bandpass',7000,1.2),x=go(keyed(osc('sawtooth',ROOT*16))),g=p=>LV.fall*(1-p)**1.7;
+    chain(noise(),bp,o);chain(x,F('lowpass',2400),G(.07),o);out(N.master,.4,.2);v.rel=.08;
+    v.seg=(t0,t1,p0,p1)=>{if(p0)o.gain.setValueAtTime(g(p0),t0);else{o.gain.setValueAtTime(0,t0);o.gain.linearRampToValueAtTime(g(0),t0+.008)}
+      o.gain.linearRampToValueAtTime(g(p1),t1);ramp(bp.frequency,t0,t1,7000*2**(-5*p0),7000*2**(-5*p1),1);ramp(x.detune,t0,t1,-2400*p0,-2400*p1)};
+  }else{   // impact: a sine dropping 130 -> 36 Hz, driven, and a crash (noise and the 808's metal, high up) ringing over the span
+    const b=go(osc('sine',130)),bg=G(0),sh=ac.createWaveShaper(),cg=G(0),mh=F('highpass',6500,.7);sh.curve=curve(2);
+    chain(b,sh,bg,o);chain(noise(),F('highpass',3800,.7),cg,o);mh.connect(cg);
+    for(const f of METAL)chain(go(osc('square',f*2.7)),G(.05),mh);
+    o.gain.value=LV.impact;out(N.master,.7,.15);v.rel=.35;
+    v.seg=(t0,t1,p0)=>{if(p0)return;   // only its first bar hits
+      b.frequency.setValueAtTime(130,t0);b.frequency.setTargetAtTime(36,t0,.09);
+      bg.gain.setValueAtTime(0,t0);bg.gain.linearRampToValueAtTime(1,t0+.004);bg.gain.setTargetAtTime(0,t0+.03,Math.min(.9,S/6));
+      cg.gain.setValueAtTime(0,t0);cg.gain.linearRampToValueAtTime(.8,t0+.002);cg.gain.setTargetAtTime(0,t0+.01,Math.min(2.5,S/5))};
+  }
+  v.stop=(at,fast)=>{   // let it go at time at: its own release, or a quick fade
+    const tc=fast?.015:v.rel,e=at+tc*7+.05;k.gain.cancelScheduledValues(at);k.gain.setTargetAtTime(0,at,tc);
+    for(const x of src)try{x.stop(e)}catch(_){}
+    setTimeout(()=>ring.delete(v),Math.max(0,e-ac.currentTime)*1000+60);
+  };
+  ring.add(v);return v;
+}
+function longBar(i,t,D){   // the clock, on a bar line: bar i of the sequence (-1: none) starts, carries on or lets go of each long sound
+  for(const [id,v] of lv){const s=spans.find(x=>x.id===id);if(!s||i<s.a||i>=s.a+s.n){v.stop(t);lv.delete(id)}}
+  if(i<0)return;
+  for(const s of spans)if(i>=s.a&&i<s.a+s.n){let v=lv.get(s.id);if(!v)lv.set(s.id,v=voiceOf(s.k,t,D,s));v.seg(t,t+D,(i-s.a)/s.n,(i-s.a+1)/s.n)}
+}
+function hushLong(){if(!ac)return;const now=ac.currentTime;for(const v of ring)v.stop(now,true);ring.clear();lv.clear();aud=null}
+function audition(s){   // stopped: play a long sound once (up to two bars of it), so you hear what it is
+  if(playing)return;initAudio();ac.resume();if(aud)aud.stop(ac.currentTime,true);
+  pSched=padK();N.tp.offset.cancelScheduledValues(0);N.tp.offset.setValueAtTime(pSched*100,ac.currentTime);
+  const D=240/bpm,n=Math.min(s.n,2),t=ac.currentTime+.04,v=aud=voiceOf(s.k,t,D,{n});
+  for(let b=0;b<n;b++)v.seg(t+b*D,t+(b+1)*D,b/n,(b+1)/n);
+  v.stop(t+n*D);
+}
+function setSpans(list){   // the long sounds from now on; any that are gone stop sounding
+  const keep=new Set(list.map(s=>s.id));
+  for(const [id,v] of lv)if(!keep.has(id)){v.stop(ac.currentTime,true);lv.delete(id)}
+  spans=list;
+}
+function shifted(list,op,i){   // the spans after a bar goes in before bar i ('ins') or bar i comes out ('del')
+  const r=[];
+  for(const x of list){const s={...x};
+    if(op==='ins'){if(i<=s.a)s.a++;else if(i<s.a+s.n)s.n++}
+    else if(i<s.a)s.a--;else if(i<s.a+s.n)s.n--;
+    if(s.n>0)r.push(s)}
+  return r;
+}
+// while a graph or tile is dragged over the bar: the spans as they will be if it lands there
+const pv=()=>!drag?spans:drag.at<0?(drag.tile?shifted(spans,'del',song.indexOf(drag.tile)):spans):drag.tile?spans:shifted(spans,'ins',drag.at);
+
+// the lane: spans under their bars, packed into as few rows as they fit, each drawn as its shape
+const RH=24,RG=4,lane=$('lane'),lel=new Map();   // row height and gap; span id -> its element
+let lay={r:new Map(),rows:1};                     // the row each span is drawn in
+const cols=()=>[...$('song').querySelectorAll('.it:not(.lifted)')].map(el=>el.offsetLeft);   // where each bar's tile starts
+const near=(xs,x)=>{let b=0;for(let i=1;i<xs.length;i++)if(Math.abs(xs[i]-x)<Math.abs(xs[b]-x))b=i;return b};
+const barAt=(c,x)=>{let i=0;while(i+1<c.length&&c[i+1]<=x)i++;return i};
+const rowAt=y=>Math.max(0,Math.min(lay.rows-1,Math.floor(y/(RH+RG))));
+function curveSvg(k,n){   // a long sound's shape as a path: filled faintly underneath, drawn on top
+  const pts=[];for(let j=0;j<=48;j++){const p=j/48;pts.push((p*100).toFixed(1)+','+(19-SHAPE[k](p,n)*17).toFixed(2))}
+  return `<path class="fa" d="M0,20L${pts.join('L')}L100,20Z"/><path class="ln" d="M${pts.join('L')}"/>`;
+}
+function renderLane(list=spans){
+  const c=cols(),len=c.length;lane.hidden=!len;$('addl').hidden=!song.length;
+  const rows=[];lay={r:new Map(),rows:1};
+  for(const s of [...list].sort((x,y)=>x.a-y.a||y.n-x.n||x.id-y.id)){if(s.a>=len)continue;
+    let k=rows.findIndex(e=>e<=s.a);if(k<0)k=rows.push(0)-1;rows[k]=s.a+s.n;lay.r.set(s.id,k)}
+  lay.rows=Math.max(1,rows.length);
+  for(const s of list){if(!lay.r.has(s.id))continue;const n=Math.min(s.n,len-s.a);
+    let el=lel.get(s.id);
+    if(!el){el=document.createElement('button');el.className='ls';el.dataset.id=s.id;
+      el.title=LONG[s.k].about+' · drag to move · drag an end to stretch it over more bars · drag it off the bar to remove · click to hear it';
+      el.innerHTML=`<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"></svg><span>${s.k}</span><i class="h" data-e="l"></i><i class="h" data-e="r"></i>`;
+      lel.set(s.id,el);lane.append(el)}
+    if(el._n!==n){el._n=n;el.firstElementChild.innerHTML=curveSvg(s.k,n)}
+    el.style.left=c[s.a]+'px';el.style.width=c[s.a+n-1]+MW-c[s.a]+'px';el.style.top=lay.r.get(s.id)*(RH+RG)+'px';
+    el.setAttribute('aria-label',`${s.k}, ${n>1?`bars ${s.a+1} to ${s.a+n}`:`bar ${s.a+1}`}`);
+  }
+  for(const [id,el] of lel)if(!lay.r.has(id)){el.remove();lel.delete(id)}
+  lane.style.height=lay.rows*(RH+RG)-RG+'px';$('lh').hidden=list.length>0;
+  laneUI();
+}
+function laneUI(){   // a looped tile dims the long sounds not over it; loop one dims them all (they rest while it plays)
+  const li=loopT&&!solo?song.indexOf(loopT):-1;lane.classList.toggle('off',solo);
+  for(const s of spans){const el=lel.get(s.id);if(el)el.classList.toggle('dim',li>=0&&(li<s.a||li>=s.a+s.n))}
+}
+function drawLane(q){   // a long sound playing fills up, left to right, in the colour of the scene being heard
+  const i=q&&q.tile?song.indexOf(q.tile):-1;
+  for(const s of spans){const el=lel.get(s.id);if(!el)continue;const on=i>=s.a&&i<s.a+s.n;
+    el.classList.toggle('on',on);el.style.setProperty('--p',on?((i-s.a+q.pos/16)/s.n).toFixed(4):0);if(on)el.style.setProperty('--c',q.sc.bg)}
+}
+function removeSpan(s){setSpans(spans.filter(x=>x!==s));renderLane()}
+function addSpan(k,at){   // a new long sound from bar at, its usual length (or to the end of the sequence)
+  const len=song.length;if(!len)return;at=Math.max(0,Math.min(at,len-1));
+  const s={id:++lsid,k,a:at,n:Math.min(LONG[k].n,len-at)};spans=[...spans,s];renderLane();
+  const el=lel.get(s.id);el.classList.add('new');el.addEventListener('animationend',()=>el.classList.remove('new'),{once:true});
+  el.focus({preventScroll:true});
+  const ar=$('arr'),r=el.getBoundingClientRect(),b=ar.getBoundingClientRect();if(r.left<b.left||r.left>b.right-40)ar.scrollLeft+=r.left-b.left-20;
+  audition(s);
+}
+
+// drag a long sound: grab the middle to move it, an end to stretch it over more bars (or fewer), off the bar to remove it
+let ld=null,lNoClick=false;
+const lx=e=>e.clientX-lane.getBoundingClientRect().left;   // the pointer in the lane's own coordinates (the lane scrolls)
+lane.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.ls');if(!el||e.button)return;
+  const s=spans.find(x=>x.id===+el.dataset.id);if(!s)return;
+  ld={s,el,id:e.pointerId,x0:lx(e),y0:e.clientY,a:s.a,n:s.n,mode:e.target.closest('.h')?.dataset.e||'move',moved:false,out:false};
+  try{el.setPointerCapture(e.pointerId)}catch{}
+});
+addEventListener('pointermove',e=>{
+  if(!ld||e.pointerId!==ld.id)return;
+  if(!ld.moved){if(Math.hypot(lx(e)-ld.x0,e.clientY-ld.y0)<5)return;ld.moved=true;closePick();$('lg').hidden=true;document.body.classList.add(ld.mode==='move'?'lmove':'sizing')}
+  const ar=$('arr'),r=ar.getBoundingClientRect();if(e.clientX>r.right-30)ar.scrollLeft+=12;else if(e.clientX<r.left+30)ar.scrollLeft-=12;
+  const c=cols(),len=c.length,s=ld.s,dx=lx(e)-ld.x0,end=ld.a+ld.n-1;if(!len)return;
+  if(ld.mode==='move'){s.a=Math.max(0,Math.min(len-ld.n,near(c,c[ld.a]+dx)));
+    ld.out=e.clientY>$('songbar').getBoundingClientRect().bottom+40;ld.el.classList.toggle('out',ld.out)}   // held away from the bar: it will go
+  else if(ld.mode==='r'){const R=c.map(x=>x+MW);s.n=Math.max(ld.a,near(R,R[end]+dx))-ld.a+1}
+  else{s.a=Math.min(end,near(c,c[ld.a]+dx));s.n=end-s.a+1}
+  renderLane();
+});
+function endLd(keep){const d=ld;ld=null;document.body.classList.remove('lmove','sizing');d.el.classList.remove('out');if(!keep){d.s.a=d.a;d.s.n=d.n}renderLane();return d}
+addEventListener('pointerup',e=>{
+  if(!ld||e.pointerId!==ld.id)return;
+  if(!ld.moved){ld=null;return}   // not a drag but a click: it plays (below)
+  lNoClick=true;setTimeout(()=>lNoClick=false);
+  const d=endLd(true);if(d.out)removeSpan(d.s);
+});
+addEventListener('pointercancel',e=>{if(ld&&e.pointerId===ld.id){if(ld.moved)endLd(false);else ld=null}});
+addEventListener('blur',()=>{if(ld){if(ld.moved)endLd(false);else ld=null}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(ld&&ld.moved)endLd(false);closePick()}});
+lane.addEventListener('click',e=>{
+  if(lNoClick)return;
+  const el=e.target.closest('.ls');
+  if(el){const s=spans.find(x=>x.id===+el.dataset.id);if(s)audition(s);return}   // a long sound: hear it (while stopped)
+  const c=cols();if(!c.length)return;   // an empty spot: pick a long sound to start on that bar
+  const rc=lane.getBoundingClientRect(),i=barAt(c,e.clientX-rc.left);
+  openPick(i,rc.left+c[i],rc.top+rowAt(e.clientY-rc.top)*(RH+RG)+RH+6);
+});
+lane.addEventListener('pointermove',e=>{   // over an empty spot: a dashed + where a click adds one
+  const g=$('lg');if(ld||drag||e.target.closest('.ls')){g.hidden=true;return}
+  const c=cols();if(!c.length)return;const rc=lane.getBoundingClientRect(),i=barAt(c,e.clientX-rc.left),row=rowAt(e.clientY-rc.top);
+  g.hidden=spans.some(s=>lay.r.get(s.id)===row&&i>=s.a&&i<s.a+s.n);g.style.left=c[i]+'px';g.style.top=row*(RH+RG)+'px';
+});
+lane.addEventListener('pointerleave',()=>{$('lg').hidden=true});
+lane.addEventListener('keydown',e=>{   // a long sound focused: Delete removes it, arrows make it shorter or longer, Shift + arrows move it
+  const el=e.target.closest('.ls');if(!el)return;const s=spans.find(x=>x.id===+el.dataset.id),len=song.length;if(!s)return;
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();removeSpan(s);(lane.querySelector('.ls')||$('addl')).focus()}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const d=e.key==='ArrowLeft'?-1:1;
+    if(e.shiftKey)s.a=Math.max(0,Math.min(len-s.n,s.a+d));else s.n=Math.max(1,Math.min(len-s.a,s.n+d));renderLane()}
+});
+
+// the chooser: the long sounds you hear in most techno, each with its shape and a line about it
+const pick=$('pick');let pickAt=0;
+pick.innerHTML='<p id="pickh"></p>'+Object.keys(LONG).map(k=>`<button role="menuitem" data-k="${k}"><svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">${curveSvg(k,LONG[k].n)}</svg><b>${k}</b><small>${LONG[k].about}</small></button>`).join('');
+function openPick(at,x,y){
+  pickAt=at;$('pickh').textContent=`a long sound from bar ${at+1}: drag its ends after to cover more bars`;
+  pick.hidden=false;$('lg').hidden=true;const w=pick.offsetWidth,h=pick.offsetHeight;
+  pick.style.left=Math.max(16,Math.min(x,innerWidth-w-16))+'px';pick.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';
+  pick.querySelector('button').focus({preventScroll:true});
+}
+function closePick(){pick.hidden=true}
+pick.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;closePick();addSpan(b.dataset.k,pickAt)});
+pick.addEventListener('keydown',e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();
+  const bs=[...pick.querySelectorAll('button')],i=bs.indexOf(document.activeElement);bs[(i+(e.key==='ArrowDown'?1:bs.length-1))%bs.length].focus()});
+addEventListener('pointerdown',e=>{if(!pick.hidden&&!e.target.closest('#pick,#addl'))closePick()},true);
+addEventListener('resize',closePick);$('arr').addEventListener('scroll',closePick);
+$('addl').onclick=()=>{   // + sound: a long sound from the first bar of the graph you are editing (or bar 1)
+  if(!pick.hidden){closePick();return}
+  const r=$('addl').getBoundingClientRect();openPick(Math.max(0,song.findIndex(t=>SCENES[t.s]===scene)),r.left,r.bottom+6);
+};
+
+/* ---------- autosave: patterns, sounds, synth, mutes, each scene's tempo, swing and scale, and the sequence stay after a reload ----------
+   Held and locked keys, loops and the talking voice are left out: they are playing, not the song.
+   Its own storage key: the other version of this synth saves a different shape under 'techno-function-synth'. */
+const SAVE='techno-function-synth/keys';
+// v2: tempo, swing and scale are saved per scene. A v1 save (one tempo, swing and scale for the song) still loads onto scenes one to four.
+function save(){try{localStorage.setItem(SAVE,JSON.stringify({v:2,scene:SCENES.indexOf(scene),sel,P,M,bpm,
+  scenes:SCENES.map(s=>({name:s.name,pat:s.pat,bpm:s.bpm,swing:s.swing,mode:s.mode})),song:song.map(t=>t.s),long:spans.map(s=>[s.k,s.a,s.n])}))}catch(e){}}
+function load(){   // every value is checked, so an old or broken save can't break the page
+  try{
+    const d=JSON.parse(localStorage.getItem(SAVE));if(!d||(d.v!==1&&d.v!==2))return 0;
+    const num=(x,lo,hi)=>typeof x==='number'&&isFinite(x)?Math.min(hi,Math.max(lo,x)):null;
+    for(const v of TABS){
+      for(const k of DEF[v]){const x=num(d.P?.[v]?.[k[0]],k[2],k[3]);if(x!=null)P[v][k[0]]=x}
+      if(typeof d.M?.[v]==='boolean')M[v]=d.M[v];
+    }
+    const ty=d.P?.acid?.type;if(Number.isInteger(ty)&&SYNTHS[ty])P.acid.type=ty;
+    const scs=d.v===2?d.scenes:(d.pats||[]).map(pat=>({pat,bpm:d.bpm,swing:d.swing,mode:d.mode}));
+    (scs||[]).forEach((x,i)=>{const s=SCENES[i];if(!s||!x||(x.name&&x.name!==s.name))return;   // a scene saved under another name is skipped
+      for(const v of TABS){const a=x.pat&&x.pat[v];if(!Array.isArray(a)||a.length!==16)continue;
+        s.pat[v]=v==='acid'?a.map(n=>n&&typeof n==='object'?{d:Number.isInteger(n.d)&&n.d>=0&&n.d<=7?n.d:0,a:!!n.a,s:!!n.s}:null):a.map(n=>n?1:0)}
+      s.bpm=num(x.bpm,110,160)??s.bpm;s.swing=num(x.swing,50,72)??s.swing;if(Number.isInteger(x.mode)&&SCALES[x.mode])s.mode=x.mode;
+    });
+    if(Array.isArray(d.song))song=d.song.filter(s=>Number.isInteger(s)&&SCENES[s]).map(s=>({id:++uid,s}));
+    if(Array.isArray(d.long))spans=d.long.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&Object.hasOwn(LONG,x[0])&&Number.isInteger(x[1])&&Number.isInteger(x[2])&&x[1]>=0&&x[1]<song.length&&x[2]>=1)
+      .map(([k,a,n])=>({id:++lsid,k,a,n:Math.min(n,song.length-a)}));   // long sounds, each kept inside the sequence
+    bpm=num(d.bpm,110,160)??(SCENES[d.scene]||SCENES[0]).bpm;   // the song's tempo; a save from before it was shared takes the open scene's
+    if(DEF[d.sel])sel=d.sel;
+    return SCENES[d.scene]?d.scene:0;
+  }catch(e){return 0}
+}
+setInterval(save,1500);addEventListener('pagehide',save);
+{const i=load();renderSong();setScene(SCENES[i]);select(sel)}draw();
 
 /* ---------- visuals link: stream state, hits and spectrum to the visuals server (../visuals/server.js) ---------- */
 // Runs on a timer, not requestAnimationFrame, so it keeps going when the screen window covers this one.
@@ -654,7 +1561,7 @@ setInterval(()=>{
   if(!live)return;
   // the screen follows what is sounding, so while a sequence plays it changes scene with the music, not with the editor
   const q=cursor(),vs=q?q.sc:scene;
-  const s=JSON.stringify({t:'state',scene:vs.name,bpm:vs.bpm,sel,playing,key:tr,lock,pat:vs.pat,P,M,formula:FORM[sel](P[sel])});
+  const s=JSON.stringify({t:'state',scene:vs.name,bpm,sel,playing,key:tr,scale:mode.n,lock,vox:vox?vox.text:'',pat:vs.pat,P,M,formula:FORM[sel](P[sel])});
   if(s!==sent){ws.send(s);sent=s}
   let b=[0,0,0,0];
   if(N.an){fbuf=fbuf||new Uint8Array(N.an.frequencyBinCount);N.an.getByteFrequencyData(fbuf);
